@@ -165,17 +165,11 @@ const distributionData = [
 ];
 
 const sidebarItems = [
-  [BarChart3, "Dashboard", true],
-  [Box, "Produtos"],
-  [Plane, "Anúncios"],
-  [ShoppingBag, "Vendas"],
-  [Wallet, "Custos"],
-  [PackageCheck, "Simulador"],
-  [Bell, "Alertas"],
-  [BarChart3, "Relatórios"],
-  [MessageCircle, "Análise de Comentários", false, "Novo"],
-  [Settings, "Configurações"],
-  [Plug, "Integrações"],
+  [BarChart3, "Dashboard", "dashboard"],
+  [Box, "Produtos", "products"],
+  [PackageCheck, "Simulador", "simulator"],
+  [Settings, "Configurações", "settings"],
+
 ];
 
 function MetricCard({ card }) {
@@ -226,7 +220,7 @@ function Panel({ title, action = "Ver todos", children, className = "" }) {
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ onNavigate = () => {} }) {
   return (
     <div className="dashboard-shell">
       <aside className="sidebar">
@@ -239,8 +233,12 @@ export default function Dashboard() {
         </div>
 
         <nav className="sidebar__nav">
-          {sidebarItems.map(([Icon, label, active, badge]) => (
-            <button className={active ? "active" : ""} key={label}>
+          {sidebarItems.map(([Icon, label, page, badge]) => (
+            <button
+              className={page === "dashboard" ? "active" : ""}
+              key={label}
+              onClick={() => onNavigate(page)}
+            >
               <Icon size={19} />
               <span>{label}</span>
               {badge && <em>{badge}</em>}
