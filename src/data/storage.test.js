@@ -10,6 +10,7 @@ import { calcOptions, DEFAULT_SETTINGS, isRateVerified, normalizeSettings } from
 import {
   BACKUP_KEY_PREFIX,
   buildBackup,
+  loadAffiliates,
   loadProducts,
   loadSettings,
   migrateStorage,
@@ -197,5 +198,23 @@ describe("summarizeProducts com custos fixos", () => {
   it("sem lucro por venda, não inventa quantidade de vendas", () => {
     const loss = { ...product, productCost: 60 };
     expect(summarizeProducts([loss], { monthlyFixedCosts: 100 }).salesToCoverFixedCosts).toBeNull();
+  });
+});
+
+describe("afiliados no armazenamento e no backup", () => {
+  it("carrega lista vazia quando não há nada", () => {
+    expect(loadAffiliates(fakeStorage())).toEqual([]);
+  });
+
+  it("backup leva e traz os afiliados", () => {
+    const affiliates = [{ id: "a1", name: "Garrafa", price: 100, commissionRate: 10 }];
+    const text = JSON.stringify(buildBackup([oldSavedProduct], normalizeSettings(), new Date(), affiliates));
+    const restored = parseBackup(text);
+    expect(restored.affiliates[0].name).toBe("Garrafa");
+    expect(restored.affiliates[0].trafficType).toBe("pago");
+  });
+
+  it("backup antigo sem afiliados devolve null (não apaga os atuais)", () => {
+    expect(parseBackup(JSON.stringify({ products: [oldSavedProduct] })).affiliates).toBeNull();
   });
 });

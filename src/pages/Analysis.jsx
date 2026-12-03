@@ -21,6 +21,7 @@ import {
   formatPercent,
   normalizeProduct,
 } from "../data/products";
+import { calculateAffiliate } from "../data/affiliate";
 import { calcOptions } from "../data/settings";
 
 // Cores fixas do gráfico (o SVG do recharts não lê as variáveis CSS com segurança).
@@ -48,7 +49,13 @@ function rowMarkers(row) {
 
 // Análise = antigos "Detalhes do produto" + "Simulador" numa tela só.
 // O rascunho (draft) é editado à vontade; nada é salvo até clicar em Salvar.
-export default function Analysis({ product, onDeleteProduct, onSaveProduct, settings }) {
+export default function Analysis({
+  affiliates = [],
+  product,
+  onDeleteProduct,
+  onSaveProduct,
+  settings,
+}) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState(product);
   const [targetMargin, setTargetMargin] = useState(settings.targetMargin);
@@ -335,6 +342,45 @@ export default function Analysis({ product, onDeleteProduct, onSaveProduct, sett
                 </li>
               </ul>
             </div>
+          </section>
+          <section className="card">
+            <h2>Vender ou afiliar?</h2>
+            <div className="result-list">
+              <p className="result-row">
+                <span>Revenda: lucro por venda</span>
+                <strong className={valueClass(metrics.status)}>{formatCurrency(metrics.profit)}</strong>
+              </p>
+              <p className="result-row">
+                <span>Revenda: lucro em 30 dias</span>
+                <strong>{formatCurrency(metrics.profit30d)}</strong>
+              </p>
+              {affiliates.map((item) => {
+                const result = calculateAffiliate(item, { lowMarginThreshold: settings.lowMarginThreshold });
+                return (
+                  <div className="result-list" key={item.id}>
+                    <hr className="divider" />
+                    <p className="result-row">
+                      <span>
+                        Afiliado (<Link to={`/afiliados/${item.id}`}>{item.program || item.name}</Link>):
+                        comissão por venda
+                      </span>
+                      <strong>{formatCurrency(result.commissionPerSale)}</strong>
+                    </p>
+                    <p className="result-row">
+                      <span>Afiliado: lucro estimado por mês</span>
+                      <strong className={valueClass(result.status)}>{formatCurrency(result.profit)}</strong>
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="card__hint">
+              Revenda exige comprar estoque ou pagar o fornecedor; afiliado não, mas depende de
+              gerar cliques. Compare os valores do mês, não só os por venda.
+            </p>
+            <Link className="btn" to={`/afiliados/novo?produto=${encodeURIComponent(product.id)}`}>
+              {affiliates.length ? "Outra oportunidade de afiliado" : "Simular como afiliado"}
+            </Link>
           </section>
         </aside>
       </div>

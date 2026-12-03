@@ -1,4 +1,4 @@
-import { BarChart3, Box, Columns3, Home, SlidersHorizontal } from "lucide-react";
+import { BarChart3, Box, Columns3, Home, Megaphone, SlidersHorizontal } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 // Só entram no menu páginas que existem de verdade.
@@ -7,6 +7,7 @@ const navItems = [
   { Icon: Home, label: "Início", to: "/", end: true },
   { Icon: Box, label: "Produtos", to: "/produtos" },
   { Icon: Columns3, label: "Comparar", to: "/comparar" },
+  { Icon: Megaphone, label: "Afiliados", to: "/afiliados" },
   { Icon: SlidersHorizontal, label: "Premissas", to: "/premissas" },
 ];
 

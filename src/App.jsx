@@ -1,3 +1,5 @@
+import AffiliateEditor from "./pages/AffiliateEditor";
+import Affiliates from "./pages/Affiliates";
 import Analysis from "./pages/Analysis";
 import Compare from "./pages/Compare";
 import Dashboard from "./pages/Dashboard";
@@ -10,10 +12,13 @@ import UndoToast from "./components/UndoToast";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { normalizeProduct } from "./data/products";
+import { normalizeAffiliate } from "./data/affiliate";
 import {
+  loadAffiliates,
   loadProducts,
   loadSettings,
   migrateStorage,
+  saveAffiliates,
   saveProducts,
   saveSettings,
 } from "./data/storage";
@@ -41,6 +46,15 @@ function ProductRoute({ products, render }) {
   return render(product);
 }
 
+function AffiliateRoute({ affiliates, render }) {
+  const { id } = useParams();
+  const affiliate = affiliates.find((current) => current.id === id);
+
+  if (!affiliate) return <NotFound message="Oportunidade não encontrada." />;
+
+  return render(affiliate);
+}
+
 // Links antigos /simulador/:id continuam funcionando: vão para a Análise.
 function SimulatorRedirect() {
   const { id } = useParams();
@@ -55,7 +69,8 @@ function App() {
     return loadProducts(localStorage);
   });
   const [settings, setSettings] = useState(() => loadSettings(localStorage));
-  // Último produto excluído, para o "Desfazer": { product, index }.
+  const [affiliates, setAffiliates] = useState(() => loadAffiliates(localStorage));
+  // Último item excluído, para o "Desfazer": { kind, item, index }.
   const [lastDeleted, setLastDeleted] = useState(null);
 
   useEffect(() => {
@@ -65,6 +80,10 @@ function App() {
   useEffect(() => {
     saveSettings(localStorage, settings);
   }, [settings]);
+
+  useEffect(() => {
+    saveAffiliates(localStorage, affiliates);
+  }, [affiliates]);
 
   function saveProduct(product) {
     const normalizedProduct = normalizeProduct(product);
@@ -89,19 +108,34 @@ function App() {
     setProducts((current) => [...newProducts, ...current]);
   }
 
-  function deleteProduct(id) {
-    const index = products.findIndex((product) => product.id === id);
-    if (index === -1) return;
-
-    setLastDeleted({ product: products[index], index });
-    setProducts((current) => current.filter((product) => product.id !== id));
+  function saveAffiliate(affiliate) {
+    const normalized = normalizeAffiliate(affiliate);
+    setAffiliates((current) =>
+      current.some((item) => item.id === normalized.id)
+        ? current.map((item) => (item.id === normalized.id ? normalized : item))
+        : [normalized, ...current]
+    );
   }
 
-  // Devolve o produto na mesma posição em que estava.
+  // Excluir funciona igual para produtos e afiliados: guarda o item e a
+  // posição para o "Desfazer". `setList` é o setState da lista certa.
+  const lists = { product: [products, setProducts], affiliate: [affiliates, setAffiliates] };
+
+  function deleteItem(kind, id) {
+    const [list, setList] = lists[kind];
+    const index = list.findIndex((item) => item.id === id);
+    if (index === -1) return;
+
+    setLastDeleted({ kind, item: list[index], index });
+    setList((current) => current.filter((item) => item.id !== id));
+  }
+
+  // Devolve o item na mesma posição em que estava.
   function undoDelete() {
     if (!lastDeleted) return;
-    const { product, index } = lastDeleted;
-    setProducts((current) => [...current.slice(0, index), product, ...current.slice(index)]);
+    const { kind, item, index } = lastDeleted;
+    const [, setList] = lists[kind];
+    setList((current) => [...current.slice(0, index), item, ...current.slice(index)]);
     setLastDeleted(null);
   }
 
@@ -110,9 +144,10 @@ function App() {
   const closeToast = useCallback(() => setLastDeleted(null), []);
 
   // Usado pela importação de backup: troca tudo de uma vez.
-  function replaceAllData(nextProducts, nextSettings) {
+  function replaceAllData(nextProducts, nextSettings, nextAffiliates) {
     setProducts(nextProducts);
     if (nextSettings) setSettings(nextSettings);
+    if (nextAffiliates) setAffiliates(nextAffiliates);
   }
 
   return (
@@ -140,9 +175,36 @@ function App() {
                 // do zero, então o rascunho não carrega dados do anterior.
                 <Analysis
                   key={product.id}
-                  onDeleteProduct={deleteProduct}
+                  affiliates={affiliates.filter((item) => item.productId === product.id)}
+                  onDeleteProduct={(id) => deleteItem("product", id)}
                   onSaveProduct={saveProduct}
                   product={product}
+                  settings={settings}
+                />
+              )}
+            />
+          }
+        />
+        <Route
+          path="/afiliados"
+          element={<Affiliates affiliates={affiliates} products={products} settings={settings} />}
+        />
+        <Route
+          path="/afiliados/novo"
+          element={<AffiliateEditor onSave={saveAffiliate} products={products} settings={settings} />}
+        />
+        <Route
+          path="/afiliados/:id"
+          element={
+            <AffiliateRoute
+              affiliates={affiliates}
+              render={(affiliate) => (
+                <AffiliateEditor
+                  affiliate={affiliate}
+                  key={affiliate.id}
+                  onDelete={(id) => deleteItem("affiliate", id)}
+                  onSave={saveAffiliate}
+                  products={products}
                   settings={settings}
                 />
               )}
@@ -155,6 +217,7 @@ function App() {
           path="/premissas"
           element={
             <Settings
+              affiliates={affiliates}
               onChangeSettings={setSettings}
               onReplaceAllData={replaceAllData}
               products={products}
@@ -166,7 +229,7 @@ function App() {
       </Routes>
       {lastDeleted && (
         <UndoToast
-          message={`"${lastDeleted.product.name}" foi excluído.`}
+          message={`"${lastDeleted.item.name}" foi excluído.`}
           onClose={closeToast}
           onUndo={undoDelete}
         />

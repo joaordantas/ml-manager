@@ -1,3 +1,4 @@
+import { normalizeAffiliate } from "./affiliate";
 import { defaultProducts, normalizeProduct } from "./products";
 import { normalizeSettings } from "./settings";
 
@@ -5,6 +6,7 @@ import { normalizeSettings } from "./settings";
 // é ela que guarda os dados que o usuário já tem.
 export const PRODUCTS_KEY = "ml-manager-products";
 export const SETTINGS_KEY = "ml-manager-settings";
+export const AFFILIATES_KEY = "ml-manager-affiliates";
 export const SCHEMA_KEY = "ml-manager-schema-version";
 export const BACKUP_KEY_PREFIX = "ml-manager-products-backup-v";
 
@@ -33,6 +35,23 @@ export function loadProducts(storage) {
 
 export function saveProducts(storage, products) {
   storage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+}
+
+export function loadAffiliates(storage) {
+  const raw = storage.getItem(AFFILIATES_KEY);
+  if (!raw) return [];
+
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(normalizeAffiliate) : [];
+  } catch {
+    storage.setItem(`${AFFILIATES_KEY}-corrupted-${Date.now()}`, raw);
+    return [];
+  }
+}
+
+export function saveAffiliates(storage, affiliates) {
+  storage.setItem(AFFILIATES_KEY, JSON.stringify(affiliates));
 }
 
 export function loadSettings(storage) {
@@ -73,13 +92,14 @@ export function migrateStorage(storage) {
 
 // ---------- Backup em arquivo JSON ----------
 
-export function buildBackup(products, settings, now = new Date()) {
+export function buildBackup(products, settings, now = new Date(), affiliates = []) {
   return {
     app: "ml-manager",
     schemaVersion: SCHEMA_VERSION,
     exportedAt: now.toISOString(),
     products,
     settings,
+    affiliates,
   };
 }
 
@@ -109,5 +129,10 @@ export function parseBackup(text) {
   return {
     products: products.map(normalizeProduct),
     settings: Array.isArray(data) ? null : data.settings ? normalizeSettings(data.settings) : null,
+    // Backups antigos não têm afiliados: null = "não mexer nos atuais".
+    affiliates:
+      !Array.isArray(data) && Array.isArray(data.affiliates)
+        ? data.affiliates.map(normalizeAffiliate)
+        : null,
   };
 }

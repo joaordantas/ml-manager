@@ -54,7 +54,13 @@ function RateEditor({ field, label, rate, onChange }) {
   );
 }
 
-export default function Settings({ onChangeSettings, onReplaceAllData, products, settings }) {
+export default function Settings({
+  affiliates,
+  onChangeSettings,
+  onReplaceAllData,
+  products,
+  settings,
+}) {
   // Rascunho local: o usuário edita à vontade e só grava ao clicar em Salvar.
   const [draft, setDraft] = useState(settings);
   const [message, setMessage] = useState(null);
@@ -98,7 +104,7 @@ export default function Settings({ onChangeSettings, onReplaceAllData, products,
   }
 
   function exportBackup() {
-    const backup = buildBackup(products, settings);
+    const backup = buildBackup(products, settings, new Date(), affiliates);
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -119,11 +125,12 @@ export default function Settings({ onChangeSettings, onReplaceAllData, products,
       const confirmed = window.confirm(
         `Substituir os ${products.length} produto(s) atuais pelos ${restored.products.length} do arquivo?` +
           (restored.settings ? " As premissas também serão substituídas." : "") +
+          (restored.affiliates ? ` E ${restored.affiliates.length} oportunidade(s) de afiliado.` : "") +
           "\n\nDica: exporte um backup antes, se quiser guardar os dados atuais."
       );
       if (!confirmed) return;
 
-      onReplaceAllData(restored.products, restored.settings);
+      onReplaceAllData(restored.products, restored.settings, restored.affiliates);
       if (restored.settings) setDraft(restored.settings);
       setMessage({ type: "ok", text: `${restored.products.length} produto(s) importado(s).` });
     } catch (error) {
