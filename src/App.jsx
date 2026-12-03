@@ -4,7 +4,8 @@ import NewProduct from "./pages/NewProduct";
 import NotFound from "./pages/NotFound";
 import Products from "./pages/Products";
 import Settings from "./pages/Settings";
-import { useEffect, useState } from "react";
+import UndoToast from "./components/UndoToast";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { normalizeProduct } from "./data/products";
 import {
@@ -52,6 +53,8 @@ function App() {
     return loadProducts(localStorage);
   });
   const [settings, setSettings] = useState(() => loadSettings(localStorage));
+  // Último produto excluído, para o "Desfazer": { product, index }.
+  const [lastDeleted, setLastDeleted] = useState(null);
 
   useEffect(() => {
     saveProducts(localStorage, products);
@@ -79,6 +82,26 @@ function App() {
     });
   }
 
+  function deleteProduct(id) {
+    const index = products.findIndex((product) => product.id === id);
+    if (index === -1) return;
+
+    setLastDeleted({ product: products[index], index });
+    setProducts((current) => current.filter((product) => product.id !== id));
+  }
+
+  // Devolve o produto na mesma posição em que estava.
+  function undoDelete() {
+    if (!lastDeleted) return;
+    const { product, index } = lastDeleted;
+    setProducts((current) => [...current.slice(0, index), product, ...current.slice(index)]);
+    setLastDeleted(null);
+  }
+
+  // useCallback mantém a mesma função entre renderizações; sem isso o timer
+  // do aviso seria reiniciado a cada mudança de estado.
+  const closeToast = useCallback(() => setLastDeleted(null), []);
+
   // Usado pela importação de backup: troca tudo de uma vez.
   function replaceAllData(nextProducts, nextSettings) {
     setProducts(nextProducts);
@@ -89,8 +112,8 @@ function App() {
     <>
       <ScrollToTop />
       <Routes>
-        <Route path="/" element={<Dashboard products={products} />} />
-        <Route path="/produtos" element={<Products products={products} />} />
+        <Route path="/" element={<Dashboard products={products} settings={settings} />} />
+        <Route path="/produtos" element={<Products products={products} settings={settings} />} />
         <Route
           path="/produtos/novo"
           element={<NewProduct onSaveProduct={saveProduct} settings={settings} />}
@@ -105,6 +128,7 @@ function App() {
                 // do zero, então o rascunho não carrega dados do anterior.
                 <Analysis
                   key={product.id}
+                  onDeleteProduct={deleteProduct}
                   onSaveProduct={saveProduct}
                   product={product}
                   settings={settings}
@@ -128,6 +152,13 @@ function App() {
         />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      {lastDeleted && (
+        <UndoToast
+          message={`"${lastDeleted.product.name}" foi excluído.`}
+          onClose={closeToast}
+          onUndo={undoDelete}
+        />
+      )}
     </>
   );
 }

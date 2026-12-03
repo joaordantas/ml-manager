@@ -1,6 +1,6 @@
-import { ChevronRight, Info, Save, Target, Undo2 } from "lucide-react";
+import { ChevronRight, Info, Save, Target, Trash2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Line,
   LineChart,
@@ -21,6 +21,7 @@ import {
   formatPercent,
   normalizeProduct,
 } from "../data/products";
+import { calcOptions } from "../data/settings";
 
 // Cores fixas do gráfico (o SVG do recharts não lê as variáveis CSS com segurança).
 const CHART = { line: "#60a5fa", grid: "#3a404a", text: "#9ba1a9", target: "#4ade80" };
@@ -47,16 +48,21 @@ function rowMarkers(row) {
 
 // Análise = antigos "Detalhes do produto" + "Simulador" numa tela só.
 // O rascunho (draft) é editado à vontade; nada é salvo até clicar em Salvar.
-export default function Analysis({ product, onSaveProduct, settings }) {
+export default function Analysis({ product, onDeleteProduct, onSaveProduct, settings }) {
+  const navigate = useNavigate();
   const [draft, setDraft] = useState(product);
   const [targetMargin, setTargetMargin] = useState(settings.targetMargin);
   const minProfit = settings.minProfit;
 
   // Tudo abaixo é DERIVADO de draft + margem-alvo: nada disso vai para o
   // useState, então nunca fica desatualizado.
-  const options = { targetMargin, minProfit };
+  const options = { ...calcOptions(settings), targetMargin };
   const metrics = calculateProduct(draft, draft.price, options);
-  const rows = useMemo(() => buildSimulationRows(draft, { targetMargin }), [draft, targetMargin]);
+  const lowMarginThreshold = settings.lowMarginThreshold;
+  const rows = useMemo(
+    () => buildSimulationRows(draft, { targetMargin, lowMarginThreshold }),
+    [draft, targetMargin, lowMarginThreshold]
+  );
   const groups = costGroups(draft, metrics);
   const currentPrice = Number(draft.price) || 0;
   const targetPrice = metrics.targetMarginPrice;
@@ -81,6 +87,13 @@ export default function Analysis({ product, onSaveProduct, settings }) {
       return;
     }
     onSaveProduct(draft);
+  }
+
+  // Exclui depois de confirmar. O App mostra um aviso com "Desfazer".
+  function remove() {
+    if (!window.confirm(`Excluir "${product.name}"? Você poderá desfazer logo em seguida.`)) return;
+    onDeleteProduct(product.id);
+    navigate("/produtos");
   }
 
   // Põe o preço-alvo no formulário. Ainda não salva: o usuário vê o efeito
@@ -219,6 +232,12 @@ export default function Analysis({ product, onSaveProduct, settings }) {
           <section className="card">
             <h2>Produto</h2>
             <ProductInfoFields onChange={updateField} value={draft} />
+            <div className="actions">
+              <button className="btn btn--danger" onClick={remove} type="button">
+                <Trash2 aria-hidden="true" size={16} />
+                Excluir produto
+              </button>
+            </div>
           </section>
         </div>
 

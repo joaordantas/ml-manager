@@ -5,6 +5,9 @@ export const DEFAULT_SETTINGS = {
   paymentRate: { value: 3.49, source: "", checkedAt: "" },
   targetMargin: 20,
   minProfit: 10,
+  lowMarginThreshold: 10,
+  // Custos fixos do mês: [{ id, name, value }]. Ex.: contador, ferramentas.
+  fixedCosts: [],
 };
 
 function toNumber(value, fallback) {
@@ -29,6 +32,34 @@ export function normalizeSettings(settings = {}) {
     paymentRate: normalizeRate(safe.paymentRate, DEFAULT_SETTINGS.paymentRate),
     targetMargin: toNumber(safe.targetMargin, DEFAULT_SETTINGS.targetMargin),
     minProfit: toNumber(safe.minProfit, DEFAULT_SETTINGS.minProfit),
+    lowMarginThreshold: toNumber(safe.lowMarginThreshold, DEFAULT_SETTINGS.lowMarginThreshold),
+    fixedCosts: normalizeFixedCosts(safe.fixedCosts),
+  };
+}
+
+function normalizeFixedCosts(items) {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter((item) => item && typeof item === "object")
+    .map((item, index) => ({
+      id: typeof item.id === "string" && item.id ? item.id : `custo-${index + 1}`,
+      name: typeof item.name === "string" ? item.name : "",
+      value: toNumber(item.value, 0),
+    }));
+}
+
+export function totalFixedCosts(settings) {
+  return settings.fixedCosts.reduce((sum, item) => sum + item.value, 0);
+}
+
+// Opções de cálculo derivadas das Premissas, para passar ao calculateProduct,
+// buildSimulationRows e summarizeProducts.
+export function calcOptions(settings) {
+  return {
+    targetMargin: settings.targetMargin,
+    minProfit: settings.minProfit,
+    lowMarginThreshold: settings.lowMarginThreshold,
+    monthlyFixedCosts: totalFixedCosts(settings),
   };
 }
 

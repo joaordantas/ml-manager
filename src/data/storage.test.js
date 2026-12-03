@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { calculateProduct, defaultProducts, normalizeProduct, priceForMargin } from "./products";
-import { DEFAULT_SETTINGS, isRateVerified, normalizeSettings } from "./settings";
+import {
+  calculateProduct,
+  defaultProducts,
+  normalizeProduct,
+  priceForMargin,
+  summarizeProducts,
+} from "./products";
+import { calcOptions, DEFAULT_SETTINGS, isRateVerified, normalizeSettings } from "./settings";
 import {
   BACKUP_KEY_PREFIX,
   buildBackup,
@@ -149,5 +155,47 @@ describe("backup", () => {
     expect(() => parseBackup("não é json")).toThrow("JSON válido");
     expect(() => parseBackup('{"a":1}')).toThrow("lista de produtos");
     expect(() => parseBackup('[{"price":1}]')).toThrow("sem nome");
+  });
+});
+
+describe("premissas da Fase 5", () => {
+  it("limite de margem baixa configurável, padrão 10%", () => {
+    expect(normalizeSettings().lowMarginThreshold).toBe(10);
+    const product = { ...oldSavedProduct, taxes: 0, price: 100 }; // lucro 17, margem 17%
+    expect(calculateProduct(product).status).toBe("Lucrativo");
+    expect(calculateProduct(product, 100, { lowMarginThreshold: 20 }).status).toBe("Margem baixa");
+  });
+
+  it("custos fixos: soma e ignora itens inválidos", () => {
+    const settings = normalizeSettings({
+      fixedCosts: [{ name: "Contador", value: "150" }, null, { name: "App", value: 50 }],
+    });
+    expect(settings.fixedCosts).toHaveLength(2);
+    expect(calcOptions(settings).monthlyFixedCosts).toBe(200);
+  });
+});
+
+describe("summarizeProducts com custos fixos", () => {
+  // lucro 10/venda, 30 vendas => 300 no mês
+  const product = { id: "p", name: "P", price: 50, productCost: 40, sales30d: 30 };
+
+  it("calcula resultado do mês e vendas para cobrir os custos", () => {
+    const summary = summarizeProducts([product], { monthlyFixedCosts: 450 });
+    expect(summary.realProfit).toBeCloseTo(300, 10);
+    expect(summary.monthResult).toBeCloseTo(-150, 10);
+    expect(summary.salesToCoverFixedCosts).toBe(45);
+  });
+
+  it("margem média é ponderada pelo faturamento", () => {
+    const big = { ...product, sales30d: 90 }; // margem 20%
+    const small = { id: "s", name: "S", price: 10, productCost: 12, sales30d: 1 }; // -20%
+    const summary = summarizeProducts([big, small]);
+    // (900 - 2) / (4500 + 10)
+    expect(summary.averageMargin).toBeCloseTo((898 / 4510) * 100, 8);
+  });
+
+  it("sem lucro por venda, não inventa quantidade de vendas", () => {
+    const loss = { ...product, productCost: 60 };
+    expect(summarizeProducts([loss], { monthlyFixedCosts: 100 }).salesToCoverFixedCosts).toBeNull();
   });
 });

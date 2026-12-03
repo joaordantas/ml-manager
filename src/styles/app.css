@@ -670,3 +670,74 @@
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius);
 }
+
+/* =========================================================
+   Custos fixos (Premissas)
+   ========================================================= */
+.fixed-cost-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+/* =========================================================
+   Aviso flutuante (desfazer exclusão)
+   ========================================================= */
+.toast {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: calc(100vw - var(--space-8));
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-2);
+}
+
+/* Lista simples de itens com ação à direita */
+.item-list {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.item-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.item-list li:last-child {
+  border-bottom: 0;
+}
+
+.item-list__name {
+  flex: 1;
+  min-width: 160px;
+  font-weight: 600;
+}
+
+.item-list__name a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.item-list__name a:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-6);
+}

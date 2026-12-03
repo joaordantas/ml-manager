@@ -1,7 +1,8 @@
-import { Download, Info, Save, Upload } from "lucide-react";
+import { Download, Info, Plus, Save, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import AppShell from "../components/AppShell";
-import { isRateVerified, normalizeSettings } from "../data/settings";
+import { formatCurrency } from "../data/products";
+import { isRateVerified, normalizeSettings, totalFixedCosts } from "../data/settings";
 import { buildBackup, parseBackup } from "../data/storage";
 
 const rateFields = [
@@ -66,6 +67,27 @@ export default function Settings({ onChangeSettings, onReplaceAllData, products,
 
   function updateValue(field, value) {
     setDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  function updateFixedCost(id, key, value) {
+    setDraft((current) => ({
+      ...current,
+      fixedCosts: current.fixedCosts.map((item) => (item.id === id ? { ...item, [key]: value } : item)),
+    }));
+  }
+
+  function addFixedCost() {
+    setDraft((current) => ({
+      ...current,
+      fixedCosts: [...current.fixedCosts, { id: crypto.randomUUID(), name: "", value: 0 }],
+    }));
+  }
+
+  function removeFixedCost(id) {
+    setDraft((current) => ({
+      ...current,
+      fixedCosts: current.fixedCosts.filter((item) => item.id !== id),
+    }));
   }
 
   function saveDraft() {
@@ -164,6 +186,70 @@ export default function Settings({ onChangeSettings, onReplaceAllData, products,
               value={draft.minProfit}
             />
           </label>
+          <label className="field">
+            "Margem baixa" abaixo de (%)
+            <input
+              max="99"
+              min="0"
+              onChange={(event) => updateValue("lowMarginThreshold", event.target.value)}
+              step="1"
+              type="number"
+              value={draft.lowMarginThreshold}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Custos fixos do mês</h2>
+        <p className="card__hint">
+          Gastos que existem mesmo sem vender (contador, ferramentas, internet). Eles não
+          entram no lucro de cada produto: aparecem só no resultado do mês, no Início.
+        </p>
+        {draft.fixedCosts.length === 0 ? (
+          <p className="card__hint">Nenhum custo fixo cadastrado.</p>
+        ) : (
+          <div className="content">
+            {draft.fixedCosts.map((item, index) => (
+              <div className="fixed-cost-row" key={item.id}>
+                <label className="field">
+                  Nome
+                  <input
+                    onChange={(event) => updateFixedCost(item.id, "name", event.target.value)}
+                    placeholder={`Custo ${index + 1}`}
+                    value={item.name}
+                  />
+                </label>
+                <label className="field">
+                  Valor por mês (R$)
+                  <input
+                    min="0"
+                    onChange={(event) => updateFixedCost(item.id, "value", event.target.value)}
+                    step="0.01"
+                    type="number"
+                    value={item.value}
+                  />
+                </label>
+                <button
+                  aria-label={`Remover ${item.name || `custo ${index + 1}`}`}
+                  className="icon-btn"
+                  onClick={() => removeFixedCost(item.id)}
+                  type="button"
+                >
+                  <Trash2 aria-hidden="true" size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="actions">
+          <button className="btn" onClick={addFixedCost} type="button">
+            <Plus aria-hidden="true" size={16} />
+            Adicionar custo fixo
+          </button>
+          <span className="card__hint">
+            Total: <strong className="num">{formatCurrency(totalFixedCosts(normalizeSettings(draft)))}</strong> por mês
+          </span>
         </div>
       </section>
 

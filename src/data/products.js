@@ -301,16 +301,21 @@ export function priceForProfit(product, profit = DEFAULT_MIN_PROFIT) {
   return roundUpToCents((getFixedCosts(product) + toNumber(profit)) / divisor);
 }
 
-export function getStatus(profit, margin) {
+// O limite de "Margem baixa" vem das Premissas (padrão 10%).
+export function getStatus(profit, margin, lowMarginThreshold = LOW_MARGIN_THRESHOLD) {
   if (profit < 0) return "Prejuízo";
-  if (margin < LOW_MARGIN_THRESHOLD) return "Margem baixa";
+  if (margin < toNumber(lowMarginThreshold)) return "Margem baixa";
   return "Lucrativo";
 }
 
 export function calculateProduct(
   product,
   overridePrice = product.price,
-  { targetMargin = DEFAULT_TARGET_MARGIN, minProfit = DEFAULT_MIN_PROFIT } = {}
+  {
+    targetMargin = DEFAULT_TARGET_MARGIN,
+    minProfit = DEFAULT_MIN_PROFIT,
+    lowMarginThreshold = LOW_MARGIN_THRESHOLD,
+  } = {}
 ) {
   const price = toNumber(overridePrice);
   const fixedCosts = getFixedCosts(product);
@@ -324,7 +329,7 @@ export function calculateProduct(
   const breakEven = priceForMargin(product, 0);
   const targetMarginPrice = priceForMargin(product, targetMargin);
   const minProfitPrice = priceForProfit(product, minProfit);
-  const status = getStatus(profit, margin);
+  const status = getStatus(profit, margin, lowMarginThreshold);
 
   return {
     price,
@@ -347,10 +352,13 @@ export function calculateProduct(
   };
 }
 
-export function summarizeProducts(products) {
+// Resumo para o Dashboard. `options` vem das Premissas (calcOptions).
+// monthlyFixedCosts: custos fixos do mês (ferramentas, contador...). Eles NÃO
+// entram no lucro de cada produto; só aqui, no resultado do mês.
+export function summarizeProducts(products, options = {}) {
   const calculated = products.map((product) => ({
     ...product,
-    metrics: calculateProduct(product),
+    metrics: calculateProduct(product, product.price, options),
   }));
   const totalProducts = calculated.length;
   const profitable = calculated.filter(({ metrics }) => metrics.status === "Lucrativo");
@@ -358,11 +366,10 @@ export function summarizeProducts(products) {
   const loss = calculated.filter(({ metrics }) => metrics.status === "Prejuízo");
   const totalRevenue = calculated.reduce((sum, product) => sum + product.metrics.revenue30d, 0);
   const realProfit = calculated.reduce((sum, product) => sum + product.metrics.profit30d, 0);
-  const totalSales = calculated.reduce((sum, product) => sum + product.sales30d, 0);
-  const averageMargin =
-    totalProducts > 0
-      ? calculated.reduce((sum, product) => sum + product.metrics.margin, 0) / totalProducts
-      : 0;
+  const totalSales = calculated.reduce((sum, product) => sum + toNumber(product.sales30d), 0);
+  // Margem ponderada pelo faturamento: um produto que vende muito pesa mais
+  // que um que quase não vende. (A média simples enganava.)
+  const averageMargin = totalRevenue > 0 ? (realProfit / totalRevenue) * 100 : 0;
   const lostProfitPotential = loss.reduce(
     (sum, product) =>
       sum +
@@ -370,12 +377,21 @@ export function summarizeProducts(products) {
         ? 0
         : Math.max(
             0,
-            calculateProduct(product, product.metrics.suggestedPrice).profit -
+            calculateProduct(product, product.metrics.suggestedPrice, options).profit -
               product.metrics.profit
           )) *
-        product.sales30d,
+        toNumber(product.sales30d),
     0
   );
+
+  const monthlyFixedCosts = toNumber(options.monthlyFixedCosts);
+  const monthResult = realProfit - monthlyFixedCosts;
+  const profitPerSale = totalSales > 0 ? realProfit / totalSales : null;
+  // Quantas vendas (no lucro médio atual) pagam os custos fixos do mês.
+  const salesToCoverFixedCosts =
+    profitPerSale !== null && profitPerSale > 0
+      ? Math.ceil(monthlyFixedCosts / profitPerSale)
+      : null;
 
   return {
     calculated,
@@ -388,6 +404,10 @@ export function summarizeProducts(products) {
     totalSales,
     averageMargin,
     lostProfitPotential,
+    monthlyFixedCosts,
+    monthResult,
+    profitPerSale,
+    salesToCoverFixedCosts,
   };
 }
 
@@ -398,7 +418,7 @@ export function summarizeProducts(products) {
 // recebia sugestão de aumento.
 export function buildSimulationRows(
   product,
-  { targetMargin = DEFAULT_TARGET_MARGIN, steps = 5 } = {}
+  { targetMargin = DEFAULT_TARGET_MARGIN, lowMarginThreshold = LOW_MARGIN_THRESHOLD, steps = 5 } = {}
 ) {
   const current = toNumber(product.price);
   const breakEven = priceForMargin(product, 0);
@@ -419,7 +439,7 @@ export function buildSimulationRows(
   const uniquePrices = [...new Set([...rangePrices, ...keyPrices])].sort((a, b) => a - b);
 
   return uniquePrices.map((price) => ({
-    ...calculateProduct(product, price, { targetMargin }),
+    ...calculateProduct(product, price, { targetMargin, lowMarginThreshold }),
     isCurrent: price === current,
     isBreakEven: price === breakEven,
     isTarget: price === target,

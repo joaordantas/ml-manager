@@ -5,14 +5,18 @@ import AppShell from "../components/AppShell";
 import StatusBadge from "../components/StatusBadge";
 import { valueClass } from "../components/statusStyles";
 import { formatCurrency, formatPercent, summarizeProducts } from "../data/products";
+import { calcOptions } from "../data/settings";
 import { pathFor } from "../routes";
 
 const statusOptions = ["Todos", "Lucrativo", "Margem baixa", "Prejuízo"];
 
-export default function Products({ products }) {
+export default function Products({ products, settings }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Todos");
-  const summary = useMemo(() => summarizeProducts(products), [products]);
+  const summary = useMemo(
+    () => summarizeProducts(products, calcOptions(settings)),
+    [products, settings]
+  );
 
   const displayedProducts = summary.calculated.filter((product) => {
     const matchesSearch = `${product.name} ${product.category}`
