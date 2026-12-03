@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
 import {
   buildSimulationRows,
+  DEFAULT_TARGET_MARGIN,
   calculateProduct,
   formatCurrency,
   formatPercent,
@@ -17,7 +18,8 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
   const [form, setForm] = useState(product);
   const metrics = calculateProduct(product);
   const simulationRows = buildSimulationRows(product);
-  const bestSimulation = simulationRows.find((row) => row.margin >= 20) || simulationRows.at(-1);
+  // Linha do preço-alvo (margem padrão). Pode não existir se as taxas forem >= 100%.
+  const bestSimulation = simulationRows.find((row) => row.isTarget) || null;
   const costData = [
     { name: "Custo do Produto", value: product.productCost },
     { name: "Frete (Flex)", value: product.shippingCost },
@@ -220,19 +222,23 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
         <aside className="details-side">
           <section className="detail-card sim-side">
             <h2>Simulador de Preço</h2>
-            <p className="sim-subtitle">Veja como o lucro varia alterando o preço de venda.</p>
+            <p className="sim-subtitle">
+              Preço mínimo para margem de {formatPercent(DEFAULT_TARGET_MARGIN)}.
+            </p>
             <label>
               Preço sugerido
-              <input value={formatCurrency(bestSimulation.price)} readOnly />
+              <input value={formatCurrency(bestSimulation?.price ?? null)} readOnly />
             </label>
-            <div className="estimate-grid">
-              <article><span>Lucro estimado</span><strong>{formatCurrency(bestSimulation.profit)}</strong></article>
-              <article><span>Margem estimada</span><strong>{formatPercent(bestSimulation.margin)}</strong></article>
-            </div>
+            {bestSimulation && (
+              <div className="estimate-grid">
+                <article><span>Lucro estimado</span><strong className={bestSimulation.profit < 0 ? "negative" : "positive"}>{formatCurrency(bestSimulation.profit)}</strong></article>
+                <article><span>Margem estimada</span><strong className={bestSimulation.profit < 0 ? "negative" : "positive"}>{formatPercent(bestSimulation.margin)}</strong></article>
+              </div>
+            )}
             <table className="mini-table">
               <tbody>
-                {simulationRows.slice(0, 5).map((row) => (
-                  <tr className={row.price === bestSimulation.price ? "selected" : ""} key={row.price}>
+                {simulationRows.map((row) => (
+                  <tr className={row.isTarget ? "selected" : ""} key={row.price}>
                     <td>{formatCurrency(row.price)}</td>
                     <td className={row.profit < 0 ? "negative" : "positive"}>{formatCurrency(row.profit)}</td>
                     <td className={row.margin < 0 ? "negative" : "positive"}>{formatPercent(row.margin)}</td>

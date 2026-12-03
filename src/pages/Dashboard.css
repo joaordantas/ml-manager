@@ -837,3 +837,35 @@
   width: fit-content;
   margin: 4px 0 0;
 }
+
+/* Fase 2: simulador */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.row-marker {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  color: #c4b5fd;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid rgba(139, 92, 246, 0.5);
+  border-radius: 999px;
+}
+
+.summary-box .primary-action {
+  width: 100%;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSimulationRows,
   calculateProduct,
   defaultProducts,
   formatCurrency,
@@ -141,5 +142,51 @@ describe("summarizeProducts", () => {
 
   it("lista vazia não divide por zero", () => {
     expect(summarizeProducts([]).averageMargin).toBe(0);
+  });
+});
+
+describe("buildSimulationRows", () => {
+  const lossProduct = defaultProducts.find((product) => product.id === "doce-de-leite");
+
+  it("produto com prejuízo recebe um preço-alvo acima do atual", () => {
+    const rows = buildSimulationRows(lossProduct);
+    const targetRow = rows.find((row) => row.isTarget);
+    expect(targetRow.price).toBeGreaterThan(lossProduct.price);
+    expect(targetRow.margin).toBeGreaterThanOrEqual(20);
+  });
+
+  it("inclui o preço atual, o equilíbrio e o alvo, em ordem crescente", () => {
+    const rows = buildSimulationRows(reference);
+    expect(rows.some((row) => row.isCurrent)).toBe(true);
+    expect(rows.some((row) => row.isBreakEven)).toBe(true);
+    expect(rows.some((row) => row.isTarget)).toBe(true);
+    const prices = rows.map((row) => row.price);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+  });
+
+  it("produto com margem alta tem alvo abaixo do atual (salvar baixaria o preço)", () => {
+    const rich = { ...reference, price: 300 };
+    const targetRow = buildSimulationRows(rich).find((row) => row.isTarget);
+    expect(targetRow.price).toBeLessThan(300);
+  });
+
+  it("segue a margem-alvo escolhida", () => {
+    const rows = buildSimulationRows(reference, { targetMargin: 30 });
+    expect(rows.find((row) => row.isTarget).price).toBe(priceForMargin(reference, 30));
+  });
+
+  it("taxas impossíveis não geram linha de alvo", () => {
+    const rows = buildSimulationRows({ ...reference, commissionRate: 100 });
+    expect(rows.some((row) => row.isTarget)).toBe(false);
+  });
+});
+
+describe("buildSimulationRows: espaçamento", () => {
+  it("não coloca pontos da faixa colados nos preços-chave", () => {
+    const product = defaultProducts.find((item) => item.id === "doce-de-leite");
+    const rows = buildSimulationRows(product);
+    const target = rows.find((row) => row.isTarget).price;
+    const neighbors = rows.filter((row) => !row.isTarget && Math.abs(row.price - target) < 1);
+    expect(neighbors).toHaveLength(0);
   });
 });

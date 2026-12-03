@@ -350,14 +350,38 @@ export function summarizeProducts(products) {
   };
 }
 
-export function buildSimulationRows(product) {
-  const current = Number(product.price) || 0;
-  const start = Math.max(1, current - 25);
-  const prices = Array.from({ length: 6 }, (_, index) => start + index * 5);
+// Monta a tabela do simulador. A faixa vai de um pouco abaixo do menor ponto
+// (equilíbrio ou preço atual) até um pouco acima do maior (alvo ou preço atual),
+// e sempre inclui os preços exatos de equilíbrio, alvo e o atual.
+// Antes a faixa era só (atual - 25) até o atual: produto com prejuízo nunca
+// recebia sugestão de aumento.
+export function buildSimulationRows(
+  product,
+  { targetMargin = DEFAULT_TARGET_MARGIN, steps = 5 } = {}
+) {
+  const current = toNumber(product.price);
+  const breakEven = priceForMargin(product, 0);
+  const target = priceForMargin(product, targetMargin);
+  const keyPrices = [current, breakEven, target].filter((price) => price !== null && price > 0);
 
-  return prices.map((price) => ({
-    price,
-    ...calculateProduct(product, price),
+  if (keyPrices.length === 0) return [];
+
+  const low = Math.min(...keyPrices) * 0.9;
+  const high = Math.max(...keyPrices) * 1.1;
+  const stepSize = (high - low) / steps;
+  // Pontos da faixa colados num preço-chave (ex.: R$ 60,12 ao lado do alvo
+  // R$ 60,16) só confundem, então são descartados.
+  const rangePrices = Array.from({ length: steps + 1 }, (_, index) =>
+    Math.round((low + index * stepSize) * 100) / 100
+  ).filter((price) => keyPrices.every((key) => Math.abs(price - key) > stepSize * 0.3));
+
+  const uniquePrices = [...new Set([...rangePrices, ...keyPrices])].sort((a, b) => a - b);
+
+  return uniquePrices.map((price) => ({
+    ...calculateProduct(product, price, { targetMargin }),
+    isCurrent: price === current,
+    isBreakEven: price === breakEven,
+    isTarget: price === target,
   }));
 }
 
