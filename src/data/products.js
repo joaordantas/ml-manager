@@ -197,7 +197,10 @@ export function normalizeProduct(product) {
   };
 }
 
+// null/undefined significa "não dá para calcular" (ex.: taxas >= 100%) e vira "—",
+// para não aparecer um R$ 0,00 enganoso.
 export function formatCurrency(value) {
+  if (value === null || value === undefined) return "—";
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -208,27 +211,81 @@ export function formatPercent(value) {
   return `${(Number(value) || 0).toFixed(1).replace(".", ",")}%`;
 }
 
-export function calculateProduct(product, overridePrice = product.price) {
-  const price = Number(overridePrice) || 0;
-  const variableRate =
-    ((Number(product.commissionRate) || 0) + (Number(product.paymentRate) || 0)) /
-    100;
-  const fixedCosts =
-    (Number(product.productCost) || 0) +
-    (Number(product.shippingCost) || 0) +
-    (Number(product.packagingCost) || 0) +
-    (Number(product.adFee) || 0) +
-    (Number(product.taxes) || 0);
-  const commissionCost = price * ((Number(product.commissionRate) || 0) / 100);
-  const paymentCost = price * ((Number(product.paymentRate) || 0) / 100);
+// Valores padrão das recomendações. Margem em %, lucro em R$.
+export const DEFAULT_TARGET_MARGIN = 20;
+export const DEFAULT_MIN_PROFIT = 10;
+export const LOW_MARGIN_THRESHOLD = 10;
+
+// Converte qualquer entrada (texto do input, vazio, undefined) em número.
+function toNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
+// Arredonda PARA CIMA em centavos. O toFixed(6) evita que um erro de ponto
+// flutuante (ex.: 1233.9999999998) vire um centavo a mais.
+export function roundUpToCents(value) {
+  return Math.ceil(Number((value * 100).toFixed(6))) / 100;
+}
+
+// Custos que não dependem do preço: produto + frete + embalagem + taxa fixa + impostos.
+export function getFixedCosts(product) {
+  return (
+    toNumber(product.productCost) +
+    toNumber(product.shippingCost) +
+    toNumber(product.packagingCost) +
+    toNumber(product.adFee) +
+    toNumber(product.taxes)
+  );
+}
+
+// Soma das porcentagens cobradas sobre o preço, em decimal (16% + 3,49% = 0.1949).
+export function getVariableRate(product) {
+  return (toNumber(product.commissionRate) + toNumber(product.paymentRate)) / 100;
+}
+
+// Em ponto flutuante, 1 - 0.85 - 0.15 dá 0.0000000000000000277 e não 0.
+// Qualquer divisor menor que isso é tratado como zero (preço impossível).
+const EPSILON = 1e-9;
+
+// Menor preço que entrega a margem pedida.
+// preço = custos fixos / (1 - taxas - margem)
+// Retorna null quando é impossível (taxas + margem >= 100%).
+export function priceForMargin(product, marginPercent = DEFAULT_TARGET_MARGIN) {
+  const divisor = 1 - getVariableRate(product) - toNumber(marginPercent) / 100;
+  if (divisor <= EPSILON) return null;
+  return roundUpToCents(getFixedCosts(product) / divisor);
+}
+
+// Menor preço que deixa pelo menos `profit` reais por venda.
+export function priceForProfit(product, profit = DEFAULT_MIN_PROFIT) {
+  const divisor = 1 - getVariableRate(product);
+  if (divisor <= EPSILON) return null;
+  return roundUpToCents((getFixedCosts(product) + toNumber(profit)) / divisor);
+}
+
+export function getStatus(profit, margin) {
+  if (profit < 0) return "Prejuízo";
+  if (margin < LOW_MARGIN_THRESHOLD) return "Margem baixa";
+  return "Lucrativo";
+}
+
+export function calculateProduct(
+  product,
+  overridePrice = product.price,
+  { targetMargin = DEFAULT_TARGET_MARGIN } = {}
+) {
+  const price = toNumber(overridePrice);
+  const fixedCosts = getFixedCosts(product);
+  const commissionCost = price * (toNumber(product.commissionRate) / 100);
+  const paymentCost = price * (toNumber(product.paymentRate) / 100);
   const totalCosts = fixedCosts + commissionCost + paymentCost;
   const profit = price - totalCosts;
   const margin = price > 0 ? (profit / price) * 100 : 0;
-  const breakEven = variableRate < 1 ? fixedCosts / (1 - variableRate) : 0;
-  const targetMarginPrice =
-    variableRate + 0.2 < 1 ? fixedCosts / (1 - variableRate - 0.2) : 0;
-  const minProfitPrice = variableRate < 1 ? (fixedCosts + 10) / (1 - variableRate) : 0;
-  const status = profit < 0 ? "Prejuízo" : margin < 10 ? "Margem baixa" : "Lucrativo";
+  const breakEven = priceForMargin(product, 0);
+  const targetMarginPrice = priceForMargin(product, targetMargin);
+  const minProfitPrice = priceForProfit(product, DEFAULT_MIN_PROFIT);
+  const status = getStatus(profit, margin);
 
   return {
     price,
@@ -239,9 +296,10 @@ export function calculateProduct(product, overridePrice = product.price) {
     profit,
     margin,
     breakEven,
+    targetMargin: toNumber(targetMargin),
     targetMarginPrice,
     minProfitPrice,
-    suggestedPrice: Math.max(targetMarginPrice, breakEven),
+    suggestedPrice: targetMarginPrice,
     revenue30d: price * (Number(product.sales30d) || 0),
     profit30d: profit * (Number(product.sales30d) || 0),
     status,
@@ -267,7 +325,13 @@ export function summarizeProducts(products) {
   const lostProfitPotential = loss.reduce(
     (sum, product) =>
       sum +
-      Math.max(0, calculateProduct(product, product.metrics.suggestedPrice).profit - product.metrics.profit) *
+      (product.metrics.suggestedPrice === null
+        ? 0
+        : Math.max(
+            0,
+            calculateProduct(product, product.metrics.suggestedPrice).profit -
+              product.metrics.profit
+          )) *
         product.sales30d,
     0
   );
