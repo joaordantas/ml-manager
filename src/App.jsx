@@ -1,34 +1,36 @@
 import Dashboard from "./pages/Dashboard";
 import ProductDetails from "./pages/ProductDetails";
 import Products from "./pages/Products";
+import Settings from "./pages/Settings";
 import Simulator from "./pages/Simulator";
 import { useEffect, useMemo, useState } from "react";
+import { normalizeProduct } from "./data/products";
 import {
-  defaultProducts,
-  normalizeProduct,
-  STORAGE_KEY,
-} from "./data/products";
+  loadProducts,
+  loadSettings,
+  migrateStorage,
+  saveProducts,
+  saveSettings,
+} from "./data/storage";
 
 function App() {
   const [page, setPage] = useState("dashboard");
   const [selectedProductId, setSelectedProductId] = useState("doce-de-leite");
+  // A função dentro do useState só roda na primeira renderização
+  // ("inicialização preguiçosa"): lemos o localStorage uma vez só.
   const [products, setProducts] = useState(() => {
-    const savedProducts = localStorage.getItem(STORAGE_KEY);
-
-    if (!savedProducts) {
-      return defaultProducts.map(normalizeProduct);
-    }
-
-    try {
-      return JSON.parse(savedProducts).map(normalizeProduct);
-    } catch {
-      return defaultProducts.map(normalizeProduct);
-    }
+    migrateStorage(localStorage);
+    return loadProducts(localStorage);
   });
+  const [settings, setSettings] = useState(() => loadSettings(localStorage));
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    saveProducts(localStorage, products);
   }, [products]);
+
+  useEffect(() => {
+    saveSettings(localStorage, settings);
+  }, [settings]);
 
   const selectedProduct = useMemo(
     () => products.find((product) => product.id === selectedProductId) || products[0],
@@ -63,33 +65,56 @@ function App() {
     setSelectedProductId(normalizedProduct.id);
   }
 
+  // Usado pela importação de backup: troca tudo de uma vez.
+  function replaceAllData(nextProducts, nextSettings) {
+    setProducts(nextProducts);
+    if (nextSettings) setSettings(nextSettings);
+    setSelectedProductId(nextProducts[0]?.id ?? null);
+  }
+
   if (page === "products") {
     return (
       <Products
         onNavigate={navigate}
         onSaveProduct={saveProduct}
         products={products}
+        settings={settings}
       />
     );
   }
 
-  if (page === "product-details") {
+  if (page === "product-details" && selectedProduct) {
     return (
       <ProductDetails
+        key={selectedProduct.id}
         onNavigate={navigate}
         onSaveProduct={saveProduct}
         product={selectedProduct}
+        settings={settings}
       />
     );
   }
 
-  if (page === "simulator") {
+  if (page === "simulator" && selectedProduct) {
     return (
       <Simulator
         onNavigate={navigate}
         onSaveProduct={saveProduct}
         product={selectedProduct}
         products={products}
+        settings={settings}
+      />
+    );
+  }
+
+  if (page === "settings") {
+    return (
+      <Settings
+        onChangeSettings={setSettings}
+        onNavigate={navigate}
+        onReplaceAllData={replaceAllData}
+        products={products}
+        settings={settings}
       />
     );
   }

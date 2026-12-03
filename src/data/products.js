@@ -1,5 +1,3 @@
-export const STORAGE_KEY = "ml-manager-products";
-
 export const defaultProducts = [
   {
     id: "kit-festa",
@@ -177,8 +175,19 @@ const numberFields = [
   "commissionRate",
   "paymentRate",
   "taxes",
+  "taxRate",
+  "returnRate",
   "sales30d",
 ];
+
+// Valores permitidos nos campos de escolha. Qualquer outro vira o primeiro.
+export const PRODUCT_MODES = ["revenda", "afiliado"];
+export const PRODUCT_STAGES = ["ativo", "candidato"];
+export const TAX_MODES = ["fixo", "percentual"];
+
+function pick(value, allowed) {
+  return allowed.includes(value) ? value : allowed[0];
+}
 
 export function normalizeProduct(product) {
   return {
@@ -191,6 +200,11 @@ export function normalizeProduct(product) {
     adType: product.adType || "Clássico",
     createdAt: product.createdAt || new Date().toLocaleDateString("pt-BR"),
     mlCategory: product.mlCategory || product.category || "Categoria manual",
+    // Campos da versão 2. Produtos antigos recebem o padrão, que mantém
+    // o cálculo idêntico ao de antes (imposto fixo, sem devolução).
+    mode: pick(product.mode, PRODUCT_MODES),
+    stage: pick(product.stage, PRODUCT_STAGES),
+    taxMode: pick(product.taxMode, TAX_MODES),
     ...Object.fromEntries(
       numberFields.map((field) => [field, Number(product[field]) || 0])
     ),
@@ -228,20 +242,43 @@ export function roundUpToCents(value) {
   return Math.ceil(Number((value * 100).toFixed(6))) / 100;
 }
 
-// Custos que não dependem do preço: produto + frete + embalagem + taxa fixa + impostos.
+function isPercentTax(product) {
+  return product.taxMode === "percentual";
+}
+
+// Imposto em R$ por venda, quando ele é um valor fixo.
+function getFixedTax(product) {
+  return isPercentTax(product) ? 0 : toNumber(product.taxes);
+}
+
+// Imposto em %, quando ele incide sobre o preço.
+function getTaxRate(product) {
+  return isPercentTax(product) ? toNumber(product.taxRate) : 0;
+}
+
+// Custos que não dependem do preço: produto + frete + embalagem + taxa fixa
+// + imposto (quando é valor fixo).
 export function getFixedCosts(product) {
   return (
     toNumber(product.productCost) +
     toNumber(product.shippingCost) +
     toNumber(product.packagingCost) +
     toNumber(product.adFee) +
-    toNumber(product.taxes)
+    getFixedTax(product)
   );
 }
 
-// Soma das porcentagens cobradas sobre o preço, em decimal (16% + 3,49% = 0.1949).
+// Soma das porcentagens cobradas sobre o preço, em decimal:
+// comissão + pagamento + imposto (quando é %) + reserva para devoluções.
+// Ex.: 16% + 3,49% = 0.1949.
 export function getVariableRate(product) {
-  return (toNumber(product.commissionRate) + toNumber(product.paymentRate)) / 100;
+  return (
+    (toNumber(product.commissionRate) +
+      toNumber(product.paymentRate) +
+      getTaxRate(product) +
+      toNumber(product.returnRate)) /
+    100
+  );
 }
 
 // Em ponto flutuante, 1 - 0.85 - 0.15 dá 0.0000000000000000277 e não 0.
@@ -273,18 +310,20 @@ export function getStatus(profit, margin) {
 export function calculateProduct(
   product,
   overridePrice = product.price,
-  { targetMargin = DEFAULT_TARGET_MARGIN } = {}
+  { targetMargin = DEFAULT_TARGET_MARGIN, minProfit = DEFAULT_MIN_PROFIT } = {}
 ) {
   const price = toNumber(overridePrice);
   const fixedCosts = getFixedCosts(product);
   const commissionCost = price * (toNumber(product.commissionRate) / 100);
   const paymentCost = price * (toNumber(product.paymentRate) / 100);
-  const totalCosts = fixedCosts + commissionCost + paymentCost;
+  const taxCost = getFixedTax(product) + price * (getTaxRate(product) / 100);
+  const returnCost = price * (toNumber(product.returnRate) / 100);
+  const totalCosts = fixedCosts + price * getVariableRate(product);
   const profit = price - totalCosts;
   const margin = price > 0 ? (profit / price) * 100 : 0;
   const breakEven = priceForMargin(product, 0);
   const targetMarginPrice = priceForMargin(product, targetMargin);
-  const minProfitPrice = priceForProfit(product, DEFAULT_MIN_PROFIT);
+  const minProfitPrice = priceForProfit(product, minProfit);
   const status = getStatus(profit, margin);
 
   return {
@@ -292,6 +331,8 @@ export function calculateProduct(
     fixedCosts,
     commissionCost,
     paymentCost,
+    taxCost,
+    returnCost,
     totalCosts,
     profit,
     margin,
@@ -385,19 +426,23 @@ export function buildSimulationRows(
   }));
 }
 
-export function createBlankProduct() {
+// Produto novo usa as taxas padrão das Premissas (ou 16% / 3,49% se não houver).
+export function createBlankProduct(settings) {
   return normalizeProduct({
     name: "",
     category: "Manual",
     mlCategory: "Manual",
+    stage: "candidato",
     price: 0,
     productCost: 0,
     shippingCost: 0,
     packagingCost: 0,
     adFee: 0,
-    commissionRate: 16,
-    paymentRate: 3.49,
+    commissionRate: settings?.commissionRate.value ?? 16,
+    paymentRate: settings?.paymentRate.value ?? 3.49,
     taxes: 0,
+    taxRate: 0,
+    returnRate: 0,
     sales30d: 0,
   });
 }

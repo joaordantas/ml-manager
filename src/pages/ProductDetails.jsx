@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
 import {
   buildSimulationRows,
-  DEFAULT_TARGET_MARGIN,
   calculateProduct,
   formatCurrency,
   formatPercent,
@@ -13,11 +12,12 @@ import "./MarketplacePages.css";
 
 const costColors = ["#35c96f", "#8b5cf6", "#f6bd2d", "#7c3aed", "#d946ef"];
 
-export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
+export default function ProductDetails({ onNavigate, onSaveProduct, product, settings }) {
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState(product);
-  const metrics = calculateProduct(product);
-  const simulationRows = buildSimulationRows(product);
+  const options = { targetMargin: settings.targetMargin, minProfit: settings.minProfit };
+  const metrics = calculateProduct(product, product.price, options);
+  const simulationRows = buildSimulationRows(product, options);
   // Linha do preço-alvo (margem padrão). Pode não existir se as taxas forem >= 100%.
   const bestSimulation = simulationRows.find((row) => row.isTarget) || null;
   const costData = [
@@ -25,7 +25,10 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
     { name: "Frete (Flex)", value: product.shippingCost },
     { name: "Comissão ML", value: metrics.commissionCost },
     { name: "Taxa de Anúncio", value: product.adFee },
-    { name: "Outros Custos", value: product.packagingCost + product.taxes + metrics.paymentCost },
+    {
+      name: "Outros Custos",
+      value: product.packagingCost + metrics.taxCost + metrics.paymentCost + metrics.returnCost,
+    },
   ].map((item, index) => ({ ...item, color: costColors[index] }));
 
   const editPreview = useMemo(() => calculateProduct(form), [form]);
@@ -62,6 +65,9 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
                   <h1>
                     {product.name}
                     {product.isExample && <span className="example-badge">Exemplo</span>}
+                    {product.stage === "candidato" && (
+                      <span className="example-badge stage-badge">Candidato</span>
+                    )}
                   </h1>
                   <span className="tag-purple">{product.category}</span>
                   <small>{product.code}</small>
@@ -109,7 +115,24 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
                 <label>Taxa fixa<input type="number" step="0.01" value={form.adFee} onChange={(event) => updateForm("adFee", event.target.value)} /></label>
                 <label>Comissão %<input type="number" step="0.01" value={form.commissionRate} onChange={(event) => updateForm("commissionRate", event.target.value)} /></label>
                 <label>Pagamento %<input type="number" step="0.01" value={form.paymentRate} onChange={(event) => updateForm("paymentRate", event.target.value)} /></label>
-                <label>Impostos<input type="number" step="0.01" value={form.taxes} onChange={(event) => updateForm("taxes", event.target.value)} /></label>
+                <label>Imposto
+                  <select value={form.taxMode} onChange={(event) => updateForm("taxMode", event.target.value)}>
+                    <option value="fixo">Valor fixo (R$)</option>
+                    <option value="percentual">Percentual do preço (%)</option>
+                  </select>
+                </label>
+                {form.taxMode === "percentual" ? (
+                  <label>Imposto (%)<input type="number" step="0.01" value={form.taxRate} onChange={(event) => updateForm("taxRate", event.target.value)} /></label>
+                ) : (
+                  <label>Imposto (R$)<input type="number" step="0.01" value={form.taxes} onChange={(event) => updateForm("taxes", event.target.value)} /></label>
+                )}
+                <label>Devoluções %<input type="number" step="0.1" value={form.returnRate} onChange={(event) => updateForm("returnRate", event.target.value)} /></label>
+                <label>Etapa
+                  <select value={form.stage} onChange={(event) => updateForm("stage", event.target.value)}>
+                    <option value="candidato">Candidato</option>
+                    <option value="ativo">Anúncio ativo</option>
+                  </select>
+                </label>
                 <label>Vendas 30d<input type="number" step="1" value={form.sales30d} onChange={(event) => updateForm("sales30d", event.target.value)} /></label>
               </div>
             </section>
@@ -210,7 +233,12 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
                 [`Taxa de Comissão (${product.commissionRate}%)`, metrics.commissionCost],
                 ["Taxa de Anúncio", product.adFee],
                 [`Taxa de Pagamento (${product.paymentRate}%)`, metrics.paymentCost],
-                ["Embalagem, impostos e outros", product.packagingCost + product.taxes],
+                [
+                  product.taxMode === "percentual" ? `Imposto (${product.taxRate}%)` : "Imposto",
+                  metrics.taxCost,
+                ],
+                [`Reserva para devoluções (${product.returnRate}%)`, metrics.returnCost],
+                ["Embalagem e outros", product.packagingCost],
               ].map(([label, value]) => (
                 <p key={label}><span>{label}</span><strong>{formatCurrency(value)}</strong></p>
               ))}
@@ -223,7 +251,7 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
           <section className="detail-card sim-side">
             <h2>Simulador de Preço</h2>
             <p className="sim-subtitle">
-              Preço mínimo para margem de {formatPercent(DEFAULT_TARGET_MARGIN)}.
+              Preço mínimo para margem de {formatPercent(settings.targetMargin)}.
             </p>
             <label>
               Preço sugerido

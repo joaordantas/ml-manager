@@ -1,12 +1,12 @@
-import { BarChart3, Box, PackageCheck } from "lucide-react";
+import { BarChart3, Box, PackageCheck, SlidersHorizontal } from "lucide-react";
 import "../pages/Dashboard.css";
 
 // Só entram no menu páginas que existem de verdade.
-// "Configurações" volta na Fase 3, junto com a página de Premissas.
 const navItems = [
   [BarChart3, "Dashboard", "dashboard"],
   [Box, "Produtos", "products"],
   [PackageCheck, "Simulador", "simulator"],
+  [SlidersHorizontal, "Premissas", "settings"],
 ];
 
 export default function AppShell({ activePage, children, onNavigate }) {

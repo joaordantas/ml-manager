@@ -29,8 +29,8 @@ import "./MarketplacePages.css";
 
 const statusOptions = ["Todos", "Lucrativo", "Margem baixa", "Prejuízo"];
 
-function ProductForm({ onClose, onSave }) {
-  const [form, setForm] = useState(createBlankProduct());
+function ProductForm({ onClose, onSave, settings }) {
+  const [form, setForm] = useState(() => createBlankProduct(settings));
 
   function updateField(field, value) {
     setForm((currentForm) => ({ ...currentForm, [field]: value }));
@@ -161,13 +161,56 @@ function ProductForm({ onClose, onSave }) {
             />
           </label>
           <label>
-            Impostos
+            Etapa
+            <select
+              onChange={(event) => updateField("stage", event.target.value)}
+              value={form.stage}
+            >
+              <option value="candidato">Candidato (ainda não vendo)</option>
+              <option value="ativo">Anúncio ativo</option>
+            </select>
+          </label>
+          <label>
+            Imposto
+            <select
+              onChange={(event) => updateField("taxMode", event.target.value)}
+              value={form.taxMode}
+            >
+              <option value="fixo">Valor fixo (R$)</option>
+              <option value="percentual">Percentual do preço (%)</option>
+            </select>
+          </label>
+          {form.taxMode === "percentual" ? (
+            <label>
+              Imposto (%)
+              <input
+                min="0"
+                onChange={(event) => updateField("taxRate", event.target.value)}
+                step="0.01"
+                type="number"
+                value={form.taxRate}
+              />
+            </label>
+          ) : (
+            <label>
+              Imposto (R$ por venda)
+              <input
+                min="0"
+                onChange={(event) => updateField("taxes", event.target.value)}
+                step="0.01"
+                type="number"
+                value={form.taxes}
+              />
+            </label>
+          )}
+          <label>
+            Reserva para devoluções (%)
             <input
               min="0"
-              onChange={(event) => updateField("taxes", event.target.value)}
-              step="0.01"
+              onChange={(event) => updateField("returnRate", event.target.value)}
+              step="0.1"
               type="number"
-              value={form.taxes}
+              value={form.returnRate}
             />
           </label>
           <label>
@@ -195,7 +238,7 @@ function ProductForm({ onClose, onSave }) {
   );
 }
 
-export default function Products({ onNavigate, onSaveProduct, products }) {
+export default function Products({ onNavigate, onSaveProduct, products, settings }) {
   const [isCreating, setIsCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Todos");
@@ -240,7 +283,11 @@ export default function Products({ onNavigate, onSaveProduct, products }) {
   return (
     <AppShell activePage="products" onNavigate={onNavigate}>
       {isCreating && (
-        <ProductForm onClose={() => setIsCreating(false)} onSave={onSaveProduct} />
+        <ProductForm
+          onClose={() => setIsCreating(false)}
+          onSave={onSaveProduct}
+          settings={settings}
+        />
       )}
 
       <section className="page-heading">
@@ -337,6 +384,9 @@ export default function Products({ onNavigate, onSaveProduct, products }) {
                       <p>
                         {product.name}
                         {product.isExample && <span className="example-badge">Exemplo</span>}
+                        {product.stage === "candidato" && (
+                          <span className="example-badge stage-badge">Candidato</span>
+                        )}
                         <span>{product.code}</span>
                       </p>
                     </div>

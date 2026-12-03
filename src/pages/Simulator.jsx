@@ -13,8 +13,6 @@ import AppShell from "../components/AppShell";
 import {
   buildSimulationRows,
   calculateProduct,
-  DEFAULT_MIN_PROFIT,
-  DEFAULT_TARGET_MARGIN,
   formatCurrency,
   formatPercent,
 } from "../data/products";
@@ -41,14 +39,16 @@ function rowMarkers(row) {
   ].filter(Boolean);
 }
 
-export default function Simulator({ onNavigate, onSaveProduct, product, products }) {
+export default function Simulator({ onNavigate, onSaveProduct, product, products, settings }) {
   const [selectedProductId, setSelectedProductId] = useState(product.id);
   const [draft, setDraft] = useState(product);
-  const [targetMargin, setTargetMargin] = useState(DEFAULT_TARGET_MARGIN);
+  // Começa na margem-alvo das Premissas; aqui ela pode ser testada livremente.
+  const [targetMargin, setTargetMargin] = useState(settings.targetMargin);
+  const minProfit = settings.minProfit;
 
   // Tudo abaixo é DERIVADO do estado (draft + margem-alvo): não guardamos
   // resultados em useState, só recalculamos. Assim nunca ficam desatualizados.
-  const metrics = calculateProduct(draft, draft.price, { targetMargin });
+  const metrics = calculateProduct(draft, draft.price, { targetMargin, minProfit });
   const simulationRows = useMemo(
     () => buildSimulationRows(draft, { targetMargin }),
     [draft, targetMargin]
@@ -173,8 +173,23 @@ export default function Simulator({ onNavigate, onSaveProduct, product, products
             <span>No preço atual:</span>
             <strong>{formatCurrency(metrics.paymentCost)}</strong>
           </div>
-          <label>Impostos (R$ por venda)
-            <input type="number" step="0.01" min="0" value={draft.taxes} onChange={(event) => updateDraft("taxes", event.target.value)} />
+          <label>Imposto
+            <select value={draft.taxMode} onChange={(event) => updateDraft("taxMode", event.target.value)}>
+              <option value="fixo">Valor fixo (R$)</option>
+              <option value="percentual">Percentual do preço (%)</option>
+            </select>
+          </label>
+          {draft.taxMode === "percentual" ? (
+            <label>Imposto (%)
+              <input type="number" step="0.01" min="0" value={draft.taxRate} onChange={(event) => updateDraft("taxRate", event.target.value)} />
+            </label>
+          ) : (
+            <label>Imposto (R$ por venda)
+              <input type="number" step="0.01" min="0" value={draft.taxes} onChange={(event) => updateDraft("taxes", event.target.value)} />
+            </label>
+          )}
+          <label>Reserva para devoluções (%)
+            <input type="number" step="0.1" min="0" value={draft.returnRate} onChange={(event) => updateDraft("returnRate", event.target.value)} />
           </label>
           <label>Margem-alvo (%)
             <input type="number" step="1" min="0" max="99" value={targetMargin} onChange={(event) => setTargetMargin(event.target.value)} />
@@ -287,7 +302,7 @@ export default function Simulator({ onNavigate, onSaveProduct, product, products
               )}
             </article>
             <article className="yellow">
-              <strong>Para lucro de {formatCurrency(DEFAULT_MIN_PROFIT)} por venda</strong>
+              <strong>Para lucro de {formatCurrency(minProfit)} por venda</strong>
               {minProfitMetrics ? (
                 <p>Preço mínimo: {formatCurrency(metrics.minProfitPrice)}<br />Margem obtida: {formatPercent(minProfitMetrics.margin)}</p>
               ) : (
