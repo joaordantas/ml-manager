@@ -1,15 +1,134 @@
-* {
-  margin: 0;
-  padding: 0;
+/* =========================================================
+   Tokens de design (tema escuro)
+   Toda cor, espaçamento e raio do app vem daqui. Para mudar o
+   visual, mude uma variável, não procure cores espalhadas.
+   ========================================================= */
+:root {
+  color-scheme: dark;
+
+  /* Superfícies */
+  --color-bg: #0b0d10;
+  --color-surface: #14171c;
+  --color-surface-2: #1b1f26;
+  --color-border: #262a31;
+  --color-border-strong: #3a404a;
+
+  /* Texto */
+  --color-text: #e7e9ec;
+  --color-text-muted: #9ba1a9;
+
+  /* Única cor de destaque */
+  --color-accent: #60a5fa;
+  --color-accent-soft: #172033;
+  --color-on-accent: #0b0d10;
+
+  /* Status do lucro: sempre usadas junto com texto */
+  --color-ok: #4ade80;
+  --color-ok-bg: #0f2417;
+  --color-warn: #facc15;
+  --color-warn-bg: #2a2410;
+  --color-bad: #f87171;
+  --color-bad-bg: #2b1414;
+
+  /* Espaçamento: múltiplos de 4px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --radius: 8px;
+  --radius-pill: 999px;
+
+  /* Tipografia: fonte do sistema (sem baixar fonte externa) */
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+
+  --sidebar-width: 220px;
+  --content-max: 1120px;
+}
+
+/* =========================================================
+   Base
+   ========================================================= */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
+* {
+  margin: 0;
+}
+
 body {
-  background: #050b18;
-  color: white;
-  font-family: Inter, Arial, sans-serif;
+  min-height: 100vh;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+a {
+  color: var(--color-accent);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
 button {
   cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Foco visível para quem navega pelo teclado */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Números alinhados em colunas */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visível só para leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -1,498 +1,205 @@
-import {
-  AlertTriangle,
-  BarChart3,
-  Bell,
-  Box,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  CircleDollarSign,
-  Gift,
-  Lightbulb,
-  LineChart,
-  Menu,
-  MessageCircle,
-  PackageCheck,
-  Percent,
-  Plane,
-  Plug,
-  Settings,
-  ShieldAlert,
-  ShoppingBag,
-  Store,
-  Wallet,
-} from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  Cell,
-  Line,
-  LineChart as RechartsLineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import "./Dashboard.css";
+import { ArrowRight, Info, Plus } from "lucide-react";
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import AppShell from "../components/AppShell";
+import StatusBadge from "../components/StatusBadge";
+import { valueClass } from "../components/statusStyles";
+import { formatCurrency, formatPercent, summarizeProducts } from "../data/products";
+import { calcOptions } from "../data/settings";
+import { pathFor } from "../routes";
 
-const sparklineData = [
-  { value: 12 },
-  { value: 12 },
-  { value: 13 },
-  { value: 16 },
-  { value: 21 },
-  { value: 17 },
-  { value: 19 },
-  { value: 17 },
-  { value: 21 },
-  { value: 27 },
-  { value: 13 },
-  { value: 16 },
-  { value: 15 },
-  { value: 18 },
-  { value: 16 },
-  { value: 19 },
-  { value: 16 },
-  { value: 18 },
-  { value: 22 },
-  { value: 27 },
-];
-
-const profitChartData = [
-  { date: "02/05", profit: 90 },
-  { date: "04/05", profit: 210 },
-  { date: "06/05", profit: 180 },
-  { date: "08/05", profit: 320 },
-  { date: "10/05", profit: 370 },
-  { date: "12/05", profit: 340 },
-  { date: "14/05", profit: 560 },
-  { date: "16/05", profit: 420 },
-  { date: "18/05", profit: 330 },
-  { date: "20/05", profit: 360 },
-  { date: "22/05", profit: 460 },
-  { date: "24/05", profit: 260 },
-  { date: "26/05", profit: 290 },
-  { date: "28/05", profit: 150 },
-  { date: "30/05", profit: 340 },
-  { date: "01/06", profit: 250 },
-];
-
-const metricCards = [
-  {
-    title: "Faturamento Total",
-    value: "R$ 12.850,90",
-    variation: "+15,2%",
-    description: "em relação ao período anterior",
-    color: "purple",
-    icon: CircleDollarSign,
-  },
-  {
-    title: "Lucro Real",
-    value: "R$ 3.420,50",
-    variation: "+8,7%",
-    description: "em relação ao período anterior",
-    color: "green",
-    icon: LineChart,
-  },
-  {
-    title: "Produtos com Prejuízo",
-    value: "5 anúncios",
-    variation: "+2",
-    description: "em relação ao período anterior",
-    color: "red",
-    icon: AlertTriangle,
-  },
-  {
-    title: "Margem Média",
-    value: "21,4%",
-    variation: "+2,1%",
-    description: "em relação ao período anterior",
-    color: "yellow",
-    icon: Percent,
-  },
-];
-
-const alerts = [
-  {
-    product: "Doce de Leite 500g",
-    image: "🍯",
-    accent: "red",
-    margin: "Margem: -4,2%",
-    profit: "Prejuízo: R$ -2,10 por venda",
-    action: "Ação recomendada: Aumentar preço para R$ 44,90",
-  },
-  {
-    product: "Kit 3 Canecas Personalizadas",
-    image: "☕",
-    accent: "yellow",
-    margin: "Margem: 2,1%",
-    profit: "Lucro: R$ 0,87 por venda",
-    action: "Ação recomendada: Revisar frete ou preço",
-  },
-  {
-    product: "Garrafa Térmica 1L",
-    image: "🧴",
-    accent: "orange",
-    margin: "Margem caiu 12% nos últimos 7 dias",
-    profit: "",
-    action: "Ação recomendada: Verifique seus custos",
-  },
-];
-
-const attentionProducts = [
-  ["Doce de Leite 500g", "-R$ 2,10", "-4,2%", "danger"],
-  ["Kit 3 Canecas", "R$ 0,87", "2,1%", "warning"],
-  ["Caneca Premium", "R$ 1,20", "3,8%", "warning"],
-  ["Squeeze 750ml", "R$ 2,10", "4,5%", "warning"],
-  ["Quadro Decorativo", "R$ 0,50", "1,2%", "danger"],
-];
-
-const topProducts = [
-  ["Kit Festa 10 Pessoas", "R$ 520,30"],
-  ["Caneca Premium", "R$ 410,50"],
-  ["Garrafa Térmica 1L", "R$ 390,20"],
-  ["Quadro Decorativo", "R$ 310,00"],
-  ["Squeeze 750ml", "R$ 280,10"],
-];
-
-const distributionData = [
-  { name: "Lucrativos", value: 25, percent: "65,8%", color: "#35c96f" },
-  { name: "Margem baixa", value: 12, percent: "31,6%", color: "#f6bd2d" },
-  { name: "Prejuízo", value: 4, percent: "10,6%", color: "#ff5555" },
-];
-
-const sidebarItems = [
-  [BarChart3, "Dashboard", "dashboard"],
-  [Box, "Produtos", "products"],
-  [PackageCheck, "Simulador", "simulator"],
-  [Settings, "Configurações", "settings"],
-
-];
-
-function MetricCard({ card }) {
-  const Icon = card.icon;
-
+function ProductRow({ product, detail }) {
   return (
-    <section className={`metric-card metric-card--${card.color}`}>
-      <div className="metric-card__top">
-        <div className="metric-card__icon">
-          <Icon size={25} />
-        </div>
-        <div>
-          <p>{card.title}</p>
-          <strong>{card.value}</strong>
-        </div>
-      </div>
-
-      <p className="metric-card__variation">
-        <span>{card.variation}</span> {card.description}
-      </p>
-
-      <div className="metric-card__chart">
-        <ResponsiveContainer width="100%" height={58}>
-          <RechartsLineChart data={sparklineData}>
-            <Line
-              type="monotone"
-              dataKey="value"
-              stroke="currentColor"
-              strokeWidth={2.5}
-              dot={false}
-            />
-          </RechartsLineChart>
-        </ResponsiveContainer>
-      </div>
-    </section>
+    <li>
+      <span className="item-list__name">
+        <Link to={pathFor("product-details", product.id)}>{product.name}</Link>
+      </span>
+      <span className={`num ${valueClass(product.metrics.status)}`}>{detail}</span>
+      <StatusBadge status={product.metrics.status} />
+    </li>
   );
 }
 
-function Panel({ title, action = "Ver todos", children, className = "" }) {
-  return (
-    <section className={`panel ${className}`}>
-      <div className="panel__header">
-        <h2>{title}</h2>
-        {action && <button>{action}</button>}
-      </div>
-      {children}
-    </section>
+// Início: responde "o que eu preciso decidir hoje?" com os seus dados.
+export default function Dashboard({ products, settings }) {
+  const summary = useMemo(
+    () => summarizeProducts(products, calcOptions(settings)),
+    [products, settings]
   );
-}
 
-export default function Dashboard({ onNavigate = () => {} }) {
-  return (
-    <div className="dashboard-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand__logo">🤝</div>
+  if (products.length === 0) {
+    return (
+      <AppShell>
+        <header className="page-header">
           <div>
-            <strong>ML Manager</strong>
-            <span>Análise de Lucros</span>
-          </div>
-        </div>
-
-        <nav className="sidebar__nav">
-          {sidebarItems.map(([Icon, label, page, badge]) => (
-            <button
-              className={page === "dashboard" ? "active" : ""}
-              key={label}
-              onClick={() => onNavigate(page)}
-            >
-              <Icon size={19} />
-              <span>{label}</span>
-              {badge && <em>{badge}</em>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="quick-tip">
-          <strong>Dica rápida</strong>
-          <p>
-            Conecte sua conta do Mercado Livre para sincronizar seus anúncios
-            automaticamente.
-          </p>
-          <button>Conectar agora</button>
-        </div>
-      </aside>
-
-      <main className="dashboard-main">
-        <header className="topbar">
-          <button className="menu-button" aria-label="Abrir menu">
-            <Menu size={24} />
-          </button>
-
-          <div className="topbar__right">
-            <div className="sync-status">
-              <p>
-                <span />
-                Mercado Livre conectado
-                <Check size={14} />
-              </p>
-              <small>Última sincronização: 01/06/2026 20:30</small>
-            </div>
-
-            <button className="notification-button" aria-label="Notificações">
-              <Bell size={21} />
-              <b>3</b>
-            </button>
-
-            <div className="profile">
-              <div>JD</div>
-              <p>
-                João da Silva
-                <span>Plano Pro</span>
-              </p>
-              <ChevronDown size={17} />
-            </div>
+            <h1>Início</h1>
+            <p>Saiba se um produto dá lucro antes de gastar dinheiro.</p>
           </div>
         </header>
+        <div className="empty">
+          <p>Nenhum produto cadastrado ainda.</p>
+          <Link className="btn btn--primary" to="/produtos/novo">
+            <Plus aria-hidden="true" size={16} />
+            Cadastrar o primeiro
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
 
-        <section className="dashboard-heading">
-          <div>
-            <h1>Dashboard</h1>
-            <p>Visão geral da sua operação no Mercado Livre</p>
+  // Precisam de decisão: prejuízo primeiro, depois margem baixa; pior lucro no topo.
+  const needsDecision = [...summary.loss, ...summary.lowMargin]
+    .sort((a, b) => a.metrics.profit - b.metrics.profit)
+    .slice(0, 5);
+  const candidates = summary.calculated
+    .filter((product) => product.stage === "candidato")
+    .sort((a, b) => b.metrics.margin - a.metrics.margin)
+    .slice(0, 5);
+  const topProfit = summary.calculated
+    .filter((product) => product.stage === "ativo" && product.metrics.profit30d > 0)
+    .sort((a, b) => b.metrics.profit30d - a.metrics.profit30d)
+    .slice(0, 3);
+  const hasExamples = products.some((product) => product.isExample);
+
+  const stats = [
+    ["Lucro estimado (30 dias)", formatCurrency(summary.realProfit), summary.realProfit < 0 ? "value--bad" : ""],
+    ["Faturamento estimado (30 dias)", formatCurrency(summary.totalRevenue), ""],
+    ["Margem média ponderada", formatPercent(summary.averageMargin), summary.averageMargin < 0 ? "value--bad" : ""],
+    ["Com prejuízo", `${summary.loss.length} de ${summary.totalProducts}`, summary.loss.length ? "value--bad" : ""],
+  ];
+
+  return (
+    <AppShell>
+      <header className="page-header">
+        <div>
+          <h1>Início</h1>
+          <p>O que precisa da sua atenção, com base nos produtos cadastrados.</p>
+        </div>
+        <Link className="btn btn--primary" to="/produtos/novo">
+          <Plus aria-hidden="true" size={16} />
+          Novo produto
+        </Link>
+      </header>
+
+      {hasExamples && (
+        <p className="notice" role="note">
+          <Info aria-hidden="true" size={18} />
+          <span>
+            Os números incluem produtos de <strong>exemplo</strong>. As vendas de 30 dias são
+            as informadas em cada produto, não vêm do Mercado Livre.
+          </span>
+        </p>
+      )}
+
+      <section aria-label="Resumo" className="stats">
+        {stats.map(([label, value, className]) => (
+          <div className="stat" key={label}>
+            <span>{label}</span>
+            <strong className={className}>{value}</strong>
           </div>
-          <button className="date-filter">
-            <CalendarDays size={17} />
-            01/05/2026 - 01/06/2026
-            <ChevronDown size={17} />
-          </button>
-        </section>
+        ))}
+      </section>
 
-        <section className="metrics-grid">
-          {metricCards.map((card) => (
-            <MetricCard card={card} key={card.title} />
-          ))}
-        </section>
-
-        <section className="middle-grid">
-          <Panel title="Alertas importantes" className="alerts-panel">
-            <div className="alerts-list">
-              {alerts.map((alert) => (
-                <article className={`alert-item alert-item--${alert.accent}`} key={alert.product}>
-                  <div className="alert-item__image">{alert.image}</div>
-                  <div>
-                    <h3>{alert.product}</h3>
-                    <p>
-                      {alert.margin}
-                      {alert.profit && <span> | {alert.profit}</span>}
-                    </p>
-                    <small>{alert.action}</small>
-                  </div>
-                  <button aria-label={`Abrir ${alert.product}`}>
-                    <ChevronRight size={18} />
-                  </button>
-                </article>
+      <div className="grid-2">
+        <section className="card">
+          <h2>Precisa de decisão</h2>
+          {needsDecision.length === 0 ? (
+            <p className="card__hint">Nenhum produto com prejuízo ou margem baixa.</p>
+          ) : (
+            <ul className="item-list">
+              {needsDecision.map((product) => (
+                <ProductRow
+                  detail={`${formatCurrency(product.metrics.profit)} por venda`}
+                  key={product.id}
+                  product={product}
+                />
               ))}
-            </div>
-          </Panel>
-
-          <Panel title="Produtos que precisam de atenção">
-            <table className="attention-table">
-              <thead>
-                <tr>
-                  <th>Produto</th>
-                  <th>Lucro por venda</th>
-                  <th>Margem</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {attentionProducts.map(([product, profit, margin, status]) => (
-                  <tr key={product}>
-                    <td>{product}</td>
-                    <td className={profit.includes("-") ? "negative" : "positive"}>{profit}</td>
-                    <td className={margin.includes("-") ? "negative" : "positive"}>{margin}</td>
-                    <td>
-                      <span className={`status-dot status-dot--${status}`} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Panel>
-
-          <Panel title="Top 5 mais lucrativos">
-            <div className="ranking-list">
-              {topProducts.map(([product, value], index) => (
-                <div className="ranking-list__row" key={product}>
-                  <span>{index + 1}</span>
-                  <p>{product}</p>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </section>
-
-        <section className="bottom-grid">
-          <Panel title="Lucro nos últimos 30 dias" action="Últimos 30 dias" className="profit-panel">
-            <ResponsiveContainer width="100%" height={215}>
-              <AreaChart data={profitChartData} margin={{ left: -18, right: 2, top: 8, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="profitGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#35c96f" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="#35c96f" stopOpacity={0.03} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="date" stroke="#8b95aa" tickLine={false} axisLine={false} />
-                <YAxis
-                  stroke="#8b95aa"
-                  tickFormatter={(value) => `R$ ${value}`}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: "#111a2b",
-                    border: "1px solid #253149",
-                    borderRadius: 12,
-                    color: "#fff",
-                  }}
-                  formatter={(value) => [`R$ ${value}`, "Lucro"]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="profit"
-                  stroke="#35c96f"
-                  strokeWidth={3}
-                  fill="url(#profitGradient)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </Panel>
-
-          <Panel title="Distribuição dos produtos" action="">
-            <div className="distribution">
-              <ResponsiveContainer width="42%" height={170}>
-                <PieChart>
-                  <Pie
-                    data={distributionData}
-                    dataKey="value"
-                    innerRadius={52}
-                    outerRadius={80}
-                    startAngle={90}
-                    endAngle={450}
-                    stroke="none"
-                  >
-                    {distributionData.map((item) => (
-                      <Cell fill={item.color} key={item.name} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-
-              <div className="distribution__legend">
-                {distributionData.map((item) => (
-                  <div className="distribution__item" key={item.name}>
-                    <span style={{ background: item.color }} />
-                    <p>{item.name}</p>
-                    <strong>{item.value}</strong>
-                    <small>{item.percent}</small>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Panel>
-
-          <div className="side-summary">
-            <Panel title="Resumo operacional" action="">
-              <div className="summary-list">
-                <div>
-                  <Store size={17} />
-                  <span>Vendas hoje</span>
-                  <strong>12</strong>
-                  <em className="positive">+2%</em>
-                </div>
-                <div>
-                  <ShoppingBag size={17} />
-                  <span>Pedidos pendentes</span>
-                  <strong>3</strong>
-                  <em className="negative">-1%</em>
-                </div>
-                <div>
-                  <Wallet size={17} />
-                  <span>Aguardando repasse ML</span>
-                  <strong>R$ 820,50</strong>
-                </div>
-                <div>
-                  <Gift size={17} />
-                  <span>Ticket médio</span>
-                  <strong>R$ 43,20</strong>
-                  <em className="positive">+5%</em>
-                </div>
-              </div>
-            </Panel>
-
-            <section className="lost-profit">
-              <Lightbulb size={31} />
-              <div>
-                <h3>Potencial de lucro perdido</h3>
-                <p>Ajustando os preços dos produtos com prejuízo, você pode ganhar até:</p>
-                <strong>R$ 430,00 / mês</strong>
-              </div>
-            </section>
-          </div>
-        </section>
-
-        <section className="analysis-cta">
-          <div className="analysis-cta__icon">
-            <ShieldAlert size={39} />
-          </div>
-          <div>
-            <h2>Análise completa dos seus anúncios</h2>
-            <p>
-              Recomendamos analisar todos os anúncios para identificar
-              oportunidades de aumento de lucro.
+            </ul>
+          )}
+          {summary.lostProfitPotential > 0 && (
+            <p className="card__hint">
+              Se os produtos com prejuízo passassem para o preço mínimo da margem-alvo, mantendo
+              as mesmas vendas, o lucro do mês subiria até{" "}
+              <strong className="num">{formatCurrency(summary.lostProfitPotential)}</strong>.
+              Preço maior costuma vender menos: trate como teto.
             </p>
-          </div>
-          <button>
-            Analisar todos os anúncios
-            <ChevronRight size={20} />
-          </button>
+          )}
         </section>
-      </main>
-    </div>
+
+        <section className="card">
+          <h2>Resultado do mês</h2>
+          <div className="result-list">
+            <p className="result-row">
+              <span>Lucro dos produtos (30 dias)</span>
+              <strong>{formatCurrency(summary.realProfit)}</strong>
+            </p>
+            <p className="result-row">
+              <span>Custos fixos do mês</span>
+              <strong>− {formatCurrency(summary.monthlyFixedCosts)}</strong>
+            </p>
+            <hr className="divider" />
+            <p className="result-row result-row--big">
+              <span>Sobra no mês</span>
+              <strong className={summary.monthResult < 0 ? "value--bad" : "value--ok"}>
+                {formatCurrency(summary.monthResult)}
+              </strong>
+            </p>
+            {summary.monthlyFixedCosts > 0 && (
+              <p className="card__hint">
+                {summary.salesToCoverFixedCosts === null
+                  ? "Com o lucro médio por venda atual (zero ou negativo), nenhuma quantidade de vendas cobre os custos fixos."
+                  : `No lucro médio atual (${formatCurrency(summary.profitPerSale)} por venda), são necessárias ${summary.salesToCoverFixedCosts} vendas por mês só para pagar os custos fixos. Hoje são ${summary.totalSales}.`}
+              </p>
+            )}
+          </div>
+          {summary.monthlyFixedCosts === 0 && (
+            <p className="card__hint">
+              Nenhum custo fixo cadastrado. <Link to="/premissas">Adicionar em Premissas</Link>
+            </p>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>Candidatos (ainda não vendo)</h2>
+          {candidates.length === 0 ? (
+            <p className="card__hint">
+              Cadastre produtos que você está pensando em vender com a etapa "Candidato" para
+              compará-los aqui.
+            </p>
+          ) : (
+            <ul className="item-list">
+              {candidates.map((product) => (
+                <ProductRow
+                  detail={`margem ${formatPercent(product.metrics.margin)}`}
+                  key={product.id}
+                  product={product}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>Mais lucrativos (30 dias)</h2>
+          {topProfit.length === 0 ? (
+            <p className="card__hint">Nenhum anúncio ativo com lucro e vendas informadas.</p>
+          ) : (
+            <ul className="item-list">
+              {topProfit.map((product) => (
+                <ProductRow
+                  detail={formatCurrency(product.metrics.profit30d)}
+                  key={product.id}
+                  product={product}
+                />
+              ))}
+            </ul>
+          )}
+          <Link className="btn" to="/produtos">
+            Ver todos os produtos
+            <ArrowRight aria-hidden="true" size={16} />
+          </Link>
+        </section>
+      </div>
+    </AppShell>
   );
 }
