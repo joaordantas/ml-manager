@@ -1,5 +1,7 @@
 import Analysis from "./pages/Analysis";
+import Compare from "./pages/Compare";
 import Dashboard from "./pages/Dashboard";
+import ImportCsv from "./pages/ImportCsv";
 import NewProduct from "./pages/NewProduct";
 import NotFound from "./pages/NotFound";
 import Products from "./pages/Products";
@@ -82,6 +84,11 @@ function App() {
     });
   }
 
+  // Importação de CSV: acrescenta, não substitui.
+  function addProducts(newProducts) {
+    setProducts((current) => [...newProducts, ...current]);
+  }
+
   function deleteProduct(id) {
     const index = products.findIndex((product) => product.id === id);
     if (index === -1) return;
@@ -114,6 +121,11 @@ function App() {
       <Routes>
         <Route path="/" element={<Dashboard products={products} settings={settings} />} />
         <Route path="/produtos" element={<Products products={products} settings={settings} />} />
+        <Route
+          path="/produtos/importar"
+          element={<ImportCsv onAddProducts={addProducts} settings={settings} />}
+        />
+        <Route path="/comparar" element={<Compare products={products} settings={settings} />} />
         <Route
           path="/produtos/novo"
           element={<NewProduct onSaveProduct={saveProduct} settings={settings} />}

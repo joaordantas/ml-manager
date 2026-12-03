@@ -1,11 +1,13 @@
-import { Plus, Search } from "lucide-react";
+import { Columns3, Download, Plus, Search, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import StatusBadge from "../components/StatusBadge";
 import { valueClass } from "../components/statusStyles";
 import { formatCurrency, formatPercent, summarizeProducts } from "../data/products";
+import { productsToCsv } from "../data/csv";
 import { calcOptions } from "../data/settings";
+import { downloadFile, todayStamp } from "../utils/download";
 import { pathFor } from "../routes";
 
 const statusOptions = ["Todos", "Lucrativo", "Margem baixa", "Prejuízo"];
@@ -41,10 +43,31 @@ export default function Products({ products, settings }) {
           <h1>Produtos</h1>
           <p>Lucro e margem de cada produto no preço atual.</p>
         </div>
-        <Link className="btn btn--primary" to="/produtos/novo">
-          <Plus aria-hidden="true" size={18} />
-          Novo produto
-        </Link>
+        <div className="actions">
+          <Link className="btn" to="/comparar">
+            <Columns3 aria-hidden="true" size={16} />
+            Comparar
+          </Link>
+          <Link className="btn" to="/produtos/importar">
+            <Upload aria-hidden="true" size={16} />
+            Importar CSV
+          </Link>
+          <button
+            className="btn"
+            disabled={products.length === 0}
+            onClick={() =>
+              downloadFile(productsToCsv(products), `produtos-${todayStamp()}.csv`, "text/csv;charset=utf-8")
+            }
+            type="button"
+          >
+            <Download aria-hidden="true" size={16} />
+            Exportar CSV
+          </button>
+          <Link className="btn btn--primary" to="/produtos/novo">
+            <Plus aria-hidden="true" size={18} />
+            Novo produto
+          </Link>
+        </div>
       </header>
 
       <section aria-label="Resumo" className="stats">
