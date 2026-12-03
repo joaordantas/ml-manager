@@ -59,7 +59,7 @@
   gap: 8px;
 }
 
-.sidebar__nav button,
+.sidebar__nav a,
 .menu-button,
 .notification-button,
 .date-filter,
@@ -70,7 +70,8 @@
   background: transparent;
 }
 
-.sidebar__nav button {
+.sidebar__nav a {
+  text-decoration: none;
   min-height: 47px;
   display: flex;
   align-items: center;
@@ -82,8 +83,9 @@
   transition: 0.18s ease;
 }
 
-.sidebar__nav button:hover,
-.sidebar__nav button.active {
+.sidebar__nav a:hover,
+.sidebar__nav a:focus-visible,
+.sidebar__nav a.active {
   color: #8b5cf6;
   background: rgba(148, 163, 184, 0.11);
 }

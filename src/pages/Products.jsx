@@ -281,7 +281,7 @@ export default function Products({ onNavigate, onSaveProduct, products, settings
   ];
 
   return (
-    <AppShell activePage="products" onNavigate={onNavigate}>
+    <AppShell>
       {isCreating && (
         <ProductForm
           onClose={() => setIsCreating(false)}

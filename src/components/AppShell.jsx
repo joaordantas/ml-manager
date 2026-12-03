@@ -1,15 +1,17 @@
 import { BarChart3, Box, PackageCheck, SlidersHorizontal } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import "../pages/Dashboard.css";
 
 // Só entram no menu páginas que existem de verdade.
+// `end` no "/" faz o Dashboard só ficar ativo na raiz exata.
 const navItems = [
-  [BarChart3, "Dashboard", "dashboard"],
-  [Box, "Produtos", "products"],
-  [PackageCheck, "Simulador", "simulator"],
-  [SlidersHorizontal, "Premissas", "settings"],
+  { Icon: BarChart3, label: "Dashboard", to: "/", end: true },
+  { Icon: Box, label: "Produtos", to: "/produtos" },
+  { Icon: PackageCheck, label: "Simulador", to: "/simulador" },
+  { Icon: SlidersHorizontal, label: "Premissas", to: "/premissas" },
 ];
 
-export default function AppShell({ activePage, children, onNavigate }) {
+export default function AppShell({ children }) {
   return (
     <div className="dashboard-shell">
       <aside className="sidebar">
@@ -23,17 +25,14 @@ export default function AppShell({ activePage, children, onNavigate }) {
           </div>
         </div>
 
-        <nav className="sidebar__nav">
-          {navItems.map(([Icon, label, page]) => (
-            <button
-              aria-current={activePage === page ? "page" : undefined}
-              className={activePage === page ? "active" : ""}
-              key={page}
-              onClick={() => onNavigate(page)}
-            >
+        {/* NavLink é um link que sabe se está na página atual: ele mesmo
+            aplica a classe "active" e aria-current="page". */}
+        <nav aria-label="Principal" className="sidebar__nav">
+          {navItems.map(({ Icon, label, to, end }) => (
+            <NavLink end={end} key={to} to={to}>
               <Icon size={19} />
               <span>{label}</span>
-            </button>
+            </NavLink>
           ))}
         </nav>
       </aside>

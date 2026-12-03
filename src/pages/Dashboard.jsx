@@ -204,7 +204,7 @@ function Panel({ title, action = "Ver todos", children, className = "" }) {
 
 export default function Dashboard({ onNavigate = () => {} }) {
   return (
-    <AppShell activePage="dashboard" onNavigate={onNavigate}>
+    <AppShell>
         <section className="dashboard-heading">
           <div>
             <h1>Dashboard</h1>

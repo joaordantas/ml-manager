@@ -43,7 +43,7 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product, set
   }
 
   return (
-    <AppShell activePage="products" onNavigate={onNavigate}>
+    <AppShell>
       <div className="breadcrumb">
         <button onClick={() => onNavigate("products")}>Produtos</button>
         <ChevronRight size={17} />

@@ -56,7 +56,6 @@ function RateEditor({ field, label, rate, onChange }) {
 
 export default function Settings({
   onChangeSettings,
-  onNavigate,
   onReplaceAllData,
   products,
   settings,
@@ -117,7 +116,7 @@ export default function Settings({
   }
 
   return (
-    <AppShell activePage="settings" onNavigate={onNavigate}>
+    <AppShell>
       <section className="page-heading">
         <div>
           <h1>Premissas</h1>

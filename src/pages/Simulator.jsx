@@ -40,7 +40,6 @@ function rowMarkers(row) {
 }
 
 export default function Simulator({ onNavigate, onSaveProduct, product, products, settings }) {
-  const [selectedProductId, setSelectedProductId] = useState(product.id);
   const [draft, setDraft] = useState(product);
   // Começa na margem-alvo das Premissas; aqui ela pode ser testada livremente.
   const [targetMargin, setTargetMargin] = useState(settings.targetMargin);
@@ -68,13 +67,10 @@ export default function Simulator({ onNavigate, onSaveProduct, product, products
     setDraft((currentDraft) => ({ ...currentDraft, [field]: value }));
   }
 
+  // Trocar de produto muda a URL (/simulador/:id). O App monta o Simulador
+  // de novo com o produto certo, então não precisamos copiar o estado aqui.
   function changeProduct(productId) {
-    const nextProduct = products.find((currentProduct) => currentProduct.id === productId);
-
-    if (!nextProduct) return;
-
-    setSelectedProductId(productId);
-    setDraft(nextProduct);
+    onNavigate("simulator", productId);
   }
 
   // Salva custos e preço exatamente como estão no formulário.
@@ -105,7 +101,7 @@ export default function Simulator({ onNavigate, onSaveProduct, product, products
   }
 
   return (
-    <AppShell activePage="simulator" onNavigate={onNavigate}>
+    <AppShell>
       <section className="page-heading">
         <div>
           <h1>Simulador de Preço</h1>
@@ -117,7 +113,7 @@ export default function Simulator({ onNavigate, onSaveProduct, product, products
             className="product-switcher"
             id="product-switcher"
             onChange={(event) => changeProduct(event.target.value)}
-            value={selectedProductId}
+            value={product.id}
           >
             {products.map((currentProduct) => (
               <option key={currentProduct.id} value={currentProduct.id}>
