@@ -1,4 +1,4 @@
-import { ChevronRight, Info, Save, Target, Trash2, Undo2 } from "lucide-react";
+import { ChevronRight, FileText, Info, Save, Target, Trash2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -128,6 +128,10 @@ export default function Analysis({
           <p>Altere os valores e veja o resultado antes de salvar.</p>
         </div>
         <div className="actions">
+          <Link className="btn" to={`/produtos/${encodeURIComponent(product.id)}/anuncio`}>
+            <FileText aria-hidden="true" size={16} />
+            Rascunho de anúncio
+          </Link>
           {hasChanges && (
             <>
               <span className="unsaved" role="status">Alterações não salvas</span>

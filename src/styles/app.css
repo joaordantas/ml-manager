@@ -79,6 +79,9 @@
 }
 
 .content {
+  /* width: 100% evita que, dentro de uma grade, o margin auto encolha
+     a coluna até o tamanho do conteúdo. */
+  width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
   display: grid;
@@ -179,6 +182,8 @@
    ========================================================= */
 .card {
   display: grid;
+  /* Cartões lado a lado ficam com a mesma altura; o conteúdo fica no topo. */
+  align-content: start;
   gap: var(--space-4);
   padding: var(--space-6);
   background: var(--color-surface);
@@ -791,4 +796,31 @@
 code {
   font-size: var(--text-xs);
   word-break: break-all;
+}
+
+/* =========================================================
+   Rascunho de anúncio
+   ========================================================= */
+.field textarea {
+  width: 100%;
+  padding: var(--space-3);
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.5;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  resize: vertical;
+}
+
+.field textarea:focus-visible {
+  outline-offset: 0;
+  border-color: var(--color-accent);
+}
+
+.checklist {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
 }

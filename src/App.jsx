@@ -4,6 +4,7 @@ import Analysis from "./pages/Analysis";
 import Compare from "./pages/Compare";
 import Dashboard from "./pages/Dashboard";
 import ImportCsv from "./pages/ImportCsv";
+import ListingDraft from "./pages/ListingDraft";
 import NewProduct from "./pages/NewProduct";
 import NotFound from "./pages/NotFound";
 import Products from "./pages/Products";
@@ -205,6 +206,22 @@ function App() {
                   onDelete={(id) => deleteItem("affiliate", id)}
                   onSave={saveAffiliate}
                   products={products}
+                  settings={settings}
+                />
+              )}
+            />
+          }
+        />
+        <Route
+          path="/produtos/:id/anuncio"
+          element={
+            <ProductRoute
+              products={products}
+              render={(product) => (
+                <ListingDraft
+                  key={product.id}
+                  onSaveProduct={saveProduct}
+                  product={product}
                   settings={settings}
                 />
               )}

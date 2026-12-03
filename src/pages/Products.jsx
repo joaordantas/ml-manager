@@ -6,6 +6,7 @@ import StatusBadge from "../components/StatusBadge";
 import { valueClass } from "../components/statusStyles";
 import { formatCurrency, formatPercent, summarizeProducts } from "../data/products";
 import { productsToCsv } from "../data/csv";
+import { hasListingDraft } from "../data/listing";
 import { calcOptions } from "../data/settings";
 import { downloadFile, todayStamp } from "../utils/download";
 import { pathFor } from "../routes";
@@ -136,6 +137,7 @@ export default function Products({ products, settings }) {
                               <span className="tag tag--accent">Candidato</span>
                             )}
                             {product.isExample && <span className="tag">Exemplo</span>}
+                            {hasListingDraft(product.listingDraft) && <span className="tag">Rascunho de anúncio</span>}
                           </div>
                         </div>
                       </td>

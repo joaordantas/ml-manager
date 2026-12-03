@@ -1,3 +1,4 @@
+import { normalizeListing } from "./listing";
 import { normalizeSuppliers } from "./supplierModel";
 
 export const defaultProducts = [
@@ -208,6 +209,7 @@ export function normalizeProduct(product) {
     stage: pick(product.stage, PRODUCT_STAGES),
     taxMode: pick(product.taxMode, TAX_MODES),
     suppliers: normalizeSuppliers(product.suppliers),
+    listingDraft: normalizeListing(product.listingDraft),
     ...Object.fromEntries(
       numberFields.map((field) => [field, Number(product[field]) || 0])
     ),
