@@ -13,6 +13,7 @@ import {
 import AppShell from "../components/AppShell";
 import { ProductCostFields, ProductInfoFields } from "../components/ProductFields";
 import StatusBadge from "../components/StatusBadge";
+import SuppliersCard from "../components/SuppliersCard";
 import { valueClass } from "../components/statusStyles";
 import {
   buildSimulationRows,
@@ -235,6 +236,14 @@ export default function Analysis({
               </>
             )}
           </section>
+
+          <SuppliersCard
+            onChange={(suppliers) => updateField("suppliers", suppliers)}
+            onUseCost={(cost) => updateField("productCost", cost)}
+            options={options}
+            product={draft}
+            suppliers={draft.suppliers ?? []}
+          />
 
           <section className="card">
             <h2>Produto</h2>

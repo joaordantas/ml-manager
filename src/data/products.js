@@ -1,3 +1,5 @@
+import { normalizeSuppliers } from "./supplierModel";
+
 export const defaultProducts = [
   {
     id: "kit-festa",
@@ -205,6 +207,7 @@ export function normalizeProduct(product) {
     mode: pick(product.mode, PRODUCT_MODES),
     stage: pick(product.stage, PRODUCT_STAGES),
     taxMode: pick(product.taxMode, TAX_MODES),
+    suppliers: normalizeSuppliers(product.suppliers),
     ...Object.fromEntries(
       numberFields.map((field) => [field, Number(product[field]) || 0])
     ),
