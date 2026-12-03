@@ -3,7 +3,6 @@ import { useRef, useState } from "react";
 import AppShell from "../components/AppShell";
 import { isRateVerified, normalizeSettings } from "../data/settings";
 import { buildBackup, parseBackup } from "../data/storage";
-import "./MarketplacePages.css";
 
 const rateFields = [
   ["commissionRate", "Comissão de venda (%)"],
@@ -14,34 +13,34 @@ function RateEditor({ field, label, rate, onChange }) {
   const verified = isRateVerified(rate);
 
   return (
-    <fieldset className="settings-rate">
+    <fieldset className="fieldset">
       <legend>
         {label}
-        <span className={`badge ${verified ? "success" : "warning"}`}>
+        <span className={`status ${verified ? "status--ok" : "status--warn"}`}>
           {verified ? "Conferida" : "Não conferida"}
         </span>
       </legend>
-      <div className="form-grid">
-        <label>
-          Valor
+      <div className="fields">
+        <label className="field">
+          Valor (%)
           <input
-            min="0"
             max="100"
+            min="0"
             onChange={(event) => onChange(field, "value", event.target.value)}
             step="0.01"
             type="number"
             value={rate.value}
           />
         </label>
-        <label>
+        <label className="field">
           Fonte (link ou nome da página)
           <input
             onChange={(event) => onChange(field, "source", event.target.value)}
-            placeholder="Ex.: página oficial de tarifas do Mercado Livre"
+            placeholder="Ex.: página oficial de tarifas"
             value={rate.source}
           />
         </label>
-        <label>
+        <label className="field">
           Conferida em
           <input
             onChange={(event) => onChange(field, "checkedAt", event.target.value)}
@@ -54,12 +53,7 @@ function RateEditor({ field, label, rate, onChange }) {
   );
 }
 
-export default function Settings({
-  onChangeSettings,
-  onReplaceAllData,
-  products,
-  settings,
-}) {
+export default function Settings({ onChangeSettings, onReplaceAllData, products, settings }) {
   // Rascunho local: o usuário edita à vontade e só grava ao clicar em Salvar.
   const [draft, setDraft] = useState(settings);
   const [message, setMessage] = useState(null);
@@ -78,7 +72,7 @@ export default function Settings({
     const normalized = normalizeSettings(draft);
     onChangeSettings(normalized);
     setDraft(normalized);
-    setMessage({ type: "success", text: "Premissas salvas." });
+    setMessage({ type: "ok", text: "Premissas salvas." });
   }
 
   function exportBackup() {
@@ -90,7 +84,7 @@ export default function Settings({
     link.download = `ml-manager-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    setMessage({ type: "success", text: `Backup gerado com ${products.length} produto(s).` });
+    setMessage({ type: "ok", text: `Backup gerado com ${products.length} produto(s).` });
   }
 
   async function importBackup(event) {
@@ -109,55 +103,47 @@ export default function Settings({
 
       onReplaceAllData(restored.products, restored.settings);
       if (restored.settings) setDraft(restored.settings);
-      setMessage({ type: "success", text: `${restored.products.length} produto(s) importado(s).` });
+      setMessage({ type: "ok", text: `${restored.products.length} produto(s) importado(s).` });
     } catch (error) {
-      setMessage({ type: "danger", text: error.message });
+      setMessage({ type: "bad", text: error.message });
     }
   }
 
   return (
     <AppShell>
-      <section className="page-heading">
+      <header className="page-header">
         <div>
           <h1>Premissas</h1>
           <p>Valores padrão usados em produtos novos e nas recomendações de preço.</p>
         </div>
-        <div className="page-actions">
-          <button className="primary-action" disabled={!hasChanges} onClick={saveDraft}>
-            <Save size={18} />
-            Salvar premissas
-          </button>
-        </div>
-      </section>
+        <button className="btn btn--primary" disabled={!hasChanges} onClick={saveDraft} type="button">
+          <Save aria-hidden="true" size={16} />
+          Salvar premissas
+        </button>
+      </header>
 
       {message && (
-        <p className={`settings-message settings-message--${message.type}`} role="status">
+        <p className={`notice notice--${message.type}`} role="status">
           {message.text}
         </p>
       )}
 
-      <section className="sim-card settings-section">
+      <section className="card">
         <h2>Taxas padrão</h2>
-        <p className="sim-subtitle">
+        <p className="card__hint">
           Estes valores NÃO são oficiais. Confira na fonte do Mercado Livre e anote de onde
           tirou e quando. A comissão muda por categoria e tipo de anúncio, e pode ser que a
           taxa de pagamento já esteja incluída nela. Mudar aqui só afeta produtos novos.
         </p>
         {rateFields.map(([field, label]) => (
-          <RateEditor
-            field={field}
-            key={field}
-            label={label}
-            onChange={updateRate}
-            rate={draft[field]}
-          />
+          <RateEditor field={field} key={field} label={label} onChange={updateRate} rate={draft[field]} />
         ))}
       </section>
 
-      <section className="sim-card settings-section">
+      <section className="card">
         <h2>Recomendações</h2>
-        <div className="form-grid">
-          <label>
+        <div className="fields">
+          <label className="field">
             Margem-alvo padrão (%)
             <input
               max="99"
@@ -168,7 +154,7 @@ export default function Settings({
               value={draft.targetMargin}
             />
           </label>
-          <label>
+          <label className="field">
             Lucro mínimo por venda (R$)
             <input
               min="0"
@@ -181,19 +167,19 @@ export default function Settings({
         </div>
       </section>
 
-      <section className="sim-card settings-section">
+      <section className="card">
         <h2>Backup dos dados</h2>
-        <p className="sim-subtitle">
-          Seus dados ficam só neste navegador (localStorage). Limpar os dados do navegador
-          apaga tudo. Exporte um arquivo de backup de vez em quando.
+        <p className="card__hint">
+          Seus dados ficam só neste navegador. Limpar os dados do navegador apaga tudo.
+          Exporte um arquivo de backup de vez em quando.
         </p>
-        <div className="page-actions">
-          <button className="ghost-action" onClick={exportBackup}>
-            <Download size={18} />
+        <div className="actions">
+          <button className="btn" onClick={exportBackup} type="button">
+            <Download aria-hidden="true" size={16} />
             Exportar backup (.json)
           </button>
-          <button className="ghost-action" onClick={() => fileInputRef.current?.click()}>
-            <Upload size={18} />
+          <button className="btn" onClick={() => fileInputRef.current?.click()} type="button">
+            <Upload aria-hidden="true" size={16} />
             Importar backup
           </button>
           <input
@@ -202,12 +188,13 @@ export default function Settings({
             className="sr-only"
             onChange={importBackup}
             ref={fileInputRef}
+            tabIndex={-1}
             type="file"
           />
         </div>
-        <p className="tiny-note">
-          <Info size={15} /> Antes desta versão, uma cópia automática dos seus produtos foi
-          guardada no navegador com o nome "ml-manager-products-backup-v1".
+        <p className="card__hint">
+          <Info aria-hidden="true" size={14} /> Uma cópia dos seus produtos de antes da
+          reformulação está guardada no navegador como "ml-manager-products-backup-v1".
         </p>
       </section>
     </AppShell>

@@ -1,11 +1,11 @@
+import Analysis from "./pages/Analysis";
 import Dashboard from "./pages/Dashboard";
+import NewProduct from "./pages/NewProduct";
 import NotFound from "./pages/NotFound";
-import ProductDetails from "./pages/ProductDetails";
 import Products from "./pages/Products";
 import Settings from "./pages/Settings";
-import Simulator from "./pages/Simulator";
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { normalizeProduct } from "./data/products";
 import {
   loadProducts,
@@ -15,6 +15,7 @@ import {
   saveSettings,
 } from "./data/storage";
 import { pathFor } from "./routes";
+import "./styles/app.css";
 
 // Volta a rolagem para o topo sempre que a URL muda.
 function ScrollToTop() {
@@ -34,13 +35,16 @@ function ProductRoute({ products, render }) {
 
   if (!product) return <NotFound message="Produto não encontrado." />;
 
-  // key={product.id}: ao trocar de produto, o React monta o componente do
-  // zero, então os formulários não ficam com dados do produto anterior.
   return render(product);
 }
 
+// Links antigos /simulador/:id continuam funcionando: vão para a Análise.
+function SimulatorRedirect() {
+  const { id } = useParams();
+  return <Navigate replace to={pathFor("product-details", id)} />;
+}
+
 function App() {
-  const routerNavigate = useNavigate();
   // A função dentro do useState só roda na primeira renderização
   // ("inicialização preguiçosa"): lemos o localStorage uma vez só.
   const [products, setProducts] = useState(() => {
@@ -56,12 +60,6 @@ function App() {
   useEffect(() => {
     saveSettings(localStorage, settings);
   }, [settings]);
-
-  // As páginas continuam chamando onNavigate("products") etc.;
-  // aqui isso vira uma mudança de URL.
-  function navigate(page, productId) {
-    routerNavigate(pathFor(page, productId));
-  }
 
   function saveProduct(product) {
     const normalizedProduct = normalizeProduct(product);
@@ -91,17 +89,11 @@ function App() {
     <>
       <ScrollToTop />
       <Routes>
-        <Route path="/" element={<Dashboard onNavigate={navigate} products={products} />} />
+        <Route path="/" element={<Dashboard products={products} />} />
+        <Route path="/produtos" element={<Products products={products} />} />
         <Route
-          path="/produtos"
-          element={
-            <Products
-              onNavigate={navigate}
-              onSaveProduct={saveProduct}
-              products={products}
-              settings={settings}
-            />
-          }
+          path="/produtos/novo"
+          element={<NewProduct onSaveProduct={saveProduct} settings={settings} />}
         />
         <Route
           path="/produtos/:id"
@@ -109,9 +101,10 @@ function App() {
             <ProductRoute
               products={products}
               render={(product) => (
-                <ProductDetails
+                // key={product.id}: ao trocar de produto, o React monta a tela
+                // do zero, então o rascunho não carrega dados do anterior.
+                <Analysis
                   key={product.id}
-                  onNavigate={navigate}
                   onSaveProduct={saveProduct}
                   product={product}
                   settings={settings}
@@ -120,34 +113,8 @@ function App() {
             />
           }
         />
-        <Route
-          path="/simulador"
-          element={
-            products.length > 0 ? (
-              <Navigate replace to={pathFor("simulator", products[0].id)} />
-            ) : (
-              <NotFound message="Cadastre um produto para usar o simulador." />
-            )
-          }
-        />
-        <Route
-          path="/simulador/:id"
-          element={
-            <ProductRoute
-              products={products}
-              render={(product) => (
-                <Simulator
-                  key={product.id}
-                  onNavigate={navigate}
-                  onSaveProduct={saveProduct}
-                  product={product}
-                  products={products}
-                  settings={settings}
-                />
-              )}
-            />
-          }
-        />
+        <Route path="/simulador" element={<Navigate replace to="/produtos" />} />
+        <Route path="/simulador/:id" element={<SimulatorRedirect />} />
         <Route
           path="/premissas"
           element={

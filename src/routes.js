@@ -3,15 +3,17 @@
 export const PATHS = {
   dashboard: "/",
   products: "/produtos",
+  newProduct: "/produtos/novo",
   settings: "/premissas",
 };
 
-// Converte os nomes antigos de página (usados pelos componentes em
-// onNavigate) em URL. Páginas de um produto precisam do id.
+// Converte o nome de uma página em URL. Páginas de um produto precisam do id.
+// "simulator" agora abre a Análise, que juntou Detalhes e Simulador.
 export function pathFor(page, productId) {
   const id = productId ? encodeURIComponent(productId) : "";
 
-  if (page === "product-details") return id ? `/produtos/${id}` : PATHS.products;
-  if (page === "simulator") return id ? `/simulador/${id}` : "/simulador";
+  if (page === "product-details" || page === "simulator") {
+    return id ? `/produtos/${id}` : PATHS.products;
+  }
   return PATHS[page] ?? PATHS.dashboard;
 }

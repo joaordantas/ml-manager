@@ -4,17 +4,17 @@ import AppShell from "../components/AppShell";
 export default function NotFound({ message = "Esta página não existe." }) {
   return (
     <AppShell>
-      <section className="page-heading">
+      <header className="page-header">
         <div>
           <h1>Nada por aqui</h1>
           <p>{message}</p>
         </div>
-      </section>
-      <p>
-        <Link className="ghost-action" to="/produtos">
+      </header>
+      <div className="actions">
+        <Link className="btn btn--primary" to="/produtos">
           Ir para Produtos
         </Link>
-      </p>
+      </div>
     </AppShell>
   );
 }
