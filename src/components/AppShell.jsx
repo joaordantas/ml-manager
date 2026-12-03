@@ -1,21 +1,12 @@
-import {
-  BarChart3,
-  Bell,
-  Box,
-  Check,
-  ChevronDown,
-  Menu,
-  PackageCheck,
-  RefreshCw,
-  Settings,
-} from "lucide-react";
+import { BarChart3, Box, PackageCheck } from "lucide-react";
 import "../pages/Dashboard.css";
 
+// Só entram no menu páginas que existem de verdade.
+// "Configurações" volta na Fase 3, junto com a página de Premissas.
 const navItems = [
   [BarChart3, "Dashboard", "dashboard"],
   [Box, "Produtos", "products"],
   [PackageCheck, "Simulador", "simulator"],
-  [Settings, "Configurações", "settings"],
 ];
 
 export default function AppShell({ activePage, children, onNavigate }) {
@@ -23,7 +14,9 @@ export default function AppShell({ activePage, children, onNavigate }) {
     <div className="dashboard-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand__logo">🤝</div>
+          <div className="brand__logo">
+            <BarChart3 size={20} />
+          </div>
           <div>
             <strong>ML Manager</strong>
             <span>Análise de Lucros</span>
@@ -31,70 +24,21 @@ export default function AppShell({ activePage, children, onNavigate }) {
         </div>
 
         <nav className="sidebar__nav">
-          {navItems.map(([Icon, label, page, badge]) => (
+          {navItems.map(([Icon, label, page]) => (
             <button
+              aria-current={activePage === page ? "page" : undefined}
               className={activePage === page ? "active" : ""}
-              key={label}
+              key={page}
               onClick={() => onNavigate(page)}
             >
               <Icon size={19} />
               <span>{label}</span>
-              {badge && <em>{badge}</em>}
             </button>
           ))}
         </nav>
-
-        <div className="ml-sync-card">
-          <div className="ml-sync-card__title">
-            <div className="brand__logo">🤝</div>
-            <div>
-              <strong>Mercado Livre</strong>
-              <span>CONECTADO <Check size={12} /></span>
-            </div>
-          </div>
-          <p>Última sincronização:</p>
-          <strong>01/06/2026 20:30</strong>
-          <button>
-            <RefreshCw size={17} />
-            Sincronizar agora
-          </button>
-        </div>
       </aside>
 
-      <main className="dashboard-main">
-        <header className="topbar">
-          <button className="menu-button" aria-label="Abrir menu">
-            <Menu size={24} />
-          </button>
-
-          <div className="topbar__right">
-            <div className="sync-status">
-              <p>
-                <span />
-                Mercado Livre conectado
-                <Check size={14} />
-              </p>
-              <small>Última sincronização: 01/06/2026 20:30</small>
-            </div>
-
-            <button className="notification-button" aria-label="Notificações">
-              <Bell size={21} />
-              <b>3</b>
-            </button>
-
-            <div className="profile">
-              <div>JD</div>
-              <p>
-                João da Silva
-                <span>Plano Pro</span>
-              </p>
-              <ChevronDown size={17} />
-            </div>
-          </div>
-        </header>
-
-        {children}
-      </main>
+      <main className="dashboard-main">{children}</main>
     </div>
   );
 }

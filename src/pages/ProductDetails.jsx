@@ -1,21 +1,5 @@
-import {
-  ChevronRight,
-  Edit3,
-  ExternalLink,
-  MoreVertical,
-  Save,
-} from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { ChevronRight, Edit3, Save } from "lucide-react";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
 import {
@@ -26,8 +10,6 @@ import {
 } from "../data/products";
 import "./MarketplacePages.css";
 
-const historyLabels = ["02/05", "06/05", "10/05", "14/05", "18/05", "22/05", "26/05", "30/05", "01/06"];
-
 const costColors = ["#35c96f", "#8b5cf6", "#f6bd2d", "#7c3aed", "#d946ef"];
 
 export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
@@ -36,10 +18,6 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
   const metrics = calculateProduct(product);
   const simulationRows = buildSimulationRows(product);
   const bestSimulation = simulationRows.find((row) => row.margin >= 20) || simulationRows.at(-1);
-  const historyData = historyLabels.map((date, index) => ({
-    date,
-    value: metrics.profit + Math.sin(index * 1.8) * Math.max(1, Math.abs(metrics.profit) * 0.45),
-  }));
   const costData = [
     { name: "Custo do Produto", value: product.productCost },
     { name: "Frete (Flex)", value: product.shippingCost },
@@ -79,17 +57,17 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
             <div className="detail-hero__content">
               <div className="detail-title-row">
                 <div>
-                  <h1>{product.name}</h1>
+                  <h1>
+                    {product.name}
+                    {product.isExample && <span className="example-badge">Exemplo</span>}
+                  </h1>
                   <span className="tag-purple">{product.category}</span>
                   <small>{product.code}</small>
                 </div>
                 <div className="detail-actions">
-                  <button className="ghost-action">
-                    Ver no Mercado Livre
-                    <ExternalLink size={16} />
-                  </button>
-                  <button className="icon-button" onClick={() => setIsEditing(true)}>
-                    <MoreVertical size={18} />
+                  <button className="ghost-action" onClick={() => setIsEditing(true)}>
+                    <Edit3 size={16} />
+                    Editar
                   </button>
                 </div>
               </div>
@@ -176,33 +154,12 @@ export default function ProductDetails({ onNavigate, onSaveProduct, product }) {
           )}
 
           <section className="details-grid">
-            <section className="detail-card chart-card">
-              <div className="section-title">
-                <h2>Histórico de Lucro por Venda</h2>
-                <button className="ghost-action">Últimos 30 dias</button>
-              </div>
-              <ResponsiveContainer width="100%" height={220}>
-                <AreaChart data={historyData} margin={{ left: -20, right: 10, top: 10 }}>
-                  <defs>
-                    <linearGradient id="lossGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={metrics.profit < 0 ? "#ff5555" : "#35c96f"} stopOpacity={0.35} />
-                      <stop offset="100%" stopColor={metrics.profit < 0 ? "#ff5555" : "#35c96f"} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="date" stroke="#8b95aa" tickLine={false} axisLine={false} />
-                  <YAxis stroke="#8b95aa" tickFormatter={(value) => `R$ ${Number(value).toFixed(0)}`} tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={{ background: "#111a2b", border: "1px solid #253149", borderRadius: 12 }} />
-                  <Area type="monotone" dataKey="value" stroke={metrics.profit < 0 ? "#ff5555" : "#35c96f"} strokeWidth={3} fill="url(#lossGradient)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </section>
-
             <section className="detail-card performance-card">
               <h2>Resumo de Performance</h2>
               {[
-                ["Lucro médio (30 dias)", formatCurrency(metrics.profit)],
-                ["Lucro total estimado", formatCurrency(metrics.profit30d)],
-                ["Margem média", formatPercent(metrics.margin)],
+                ["Lucro por venda", formatCurrency(metrics.profit)],
+                ["Lucro estimado (30 dias)", formatCurrency(metrics.profit30d)],
+                ["Margem", formatPercent(metrics.margin)],
                 ["Ponto de equilíbrio", formatCurrency(metrics.breakEven)],
                 ["Preço sugerido", formatCurrency(metrics.suggestedPrice)],
               ].map(([label, value]) => (

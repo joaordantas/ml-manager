@@ -2,7 +2,6 @@ import {
   Download,
   ExternalLink,
   Info,
-  Plus,
   RefreshCw,
   Save,
 } from "lucide-react";
@@ -94,7 +93,10 @@ export default function Simulator({ onNavigate, onSaveProduct, product, products
           <div className="selected-product__row">
             <div className="selected-product__image">{draft.emoji}</div>
             <div>
-              <h2>{draft.name}</h2>
+              <h2>
+                {draft.name}
+                {draft.isExample && <span className="example-badge">Exemplo</span>}
+              </h2>
               <em>{draft.category}</em>
               <p>{draft.code}</p>
             </div>

@@ -1,23 +1,12 @@
 import {
   AlertTriangle,
-  BarChart3,
-  Bell,
-  Box,
-  CalendarDays,
-  Check,
-  ChevronDown,
   ChevronRight,
   CircleDollarSign,
   Gift,
+  Info,
   Lightbulb,
   LineChart,
-  Menu,
-  MessageCircle,
-  PackageCheck,
   Percent,
-  Plane,
-  Plug,
-  Settings,
   ShieldAlert,
   ShoppingBag,
   Store,
@@ -36,6 +25,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import AppShell from "../components/AppShell";
 import "./Dashboard.css";
 
 const sparklineData = [
@@ -164,14 +154,6 @@ const distributionData = [
   { name: "Prejuízo", value: 4, percent: "10,6%", color: "#ff5555" },
 ];
 
-const sidebarItems = [
-  [BarChart3, "Dashboard", "dashboard"],
-  [Box, "Produtos", "products"],
-  [PackageCheck, "Simulador", "simulator"],
-  [Settings, "Configurações", "settings"],
-
-];
-
 function MetricCard({ card }) {
   const Icon = card.icon;
 
@@ -222,83 +204,21 @@ function Panel({ title, action = "Ver todos", children, className = "" }) {
 
 export default function Dashboard({ onNavigate = () => {} }) {
   return (
-    <div className="dashboard-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand__logo">🤝</div>
-          <div>
-            <strong>ML Manager</strong>
-            <span>Análise de Lucros</span>
-          </div>
-        </div>
-
-        <nav className="sidebar__nav">
-          {sidebarItems.map(([Icon, label, page, badge]) => (
-            <button
-              className={page === "dashboard" ? "active" : ""}
-              key={label}
-              onClick={() => onNavigate(page)}
-            >
-              <Icon size={19} />
-              <span>{label}</span>
-              {badge && <em>{badge}</em>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="quick-tip">
-          <strong>Dica rápida</strong>
-          <p>
-            Conecte sua conta do Mercado Livre para sincronizar seus anúncios
-            automaticamente.
-          </p>
-          <button>Conectar agora</button>
-        </div>
-      </aside>
-
-      <main className="dashboard-main">
-        <header className="topbar">
-          <button className="menu-button" aria-label="Abrir menu">
-            <Menu size={24} />
-          </button>
-
-          <div className="topbar__right">
-            <div className="sync-status">
-              <p>
-                <span />
-                Mercado Livre conectado
-                <Check size={14} />
-              </p>
-              <small>Última sincronização: 01/06/2026 20:30</small>
-            </div>
-
-            <button className="notification-button" aria-label="Notificações">
-              <Bell size={21} />
-              <b>3</b>
-            </button>
-
-            <div className="profile">
-              <div>JD</div>
-              <p>
-                João da Silva
-                <span>Plano Pro</span>
-              </p>
-              <ChevronDown size={17} />
-            </div>
-          </div>
-        </header>
-
+    <AppShell activePage="dashboard" onNavigate={onNavigate}>
         <section className="dashboard-heading">
           <div>
             <h1>Dashboard</h1>
             <p>Visão geral da sua operação no Mercado Livre</p>
           </div>
-          <button className="date-filter">
-            <CalendarDays size={17} />
-            01/05/2026 - 01/06/2026
-            <ChevronDown size={17} />
-          </button>
         </section>
+
+        <p className="illustrative-banner" role="note">
+          <Info size={18} />
+          <span>
+            <strong>Dados ilustrativos.</strong> Os números desta página são fixos e não
+            vêm dos seus produtos. Eles serão substituídos por dados reais em uma próxima etapa.
+          </span>
+        </p>
 
         <section className="metrics-grid">
           {metricCards.map((card) => (
@@ -487,12 +407,11 @@ export default function Dashboard({ onNavigate = () => {} }) {
               oportunidades de aumento de lucro.
             </p>
           </div>
-          <button>
+          <button onClick={() => onNavigate("products")}>
             Analisar todos os anúncios
             <ChevronRight size={20} />
           </button>
         </section>
-      </main>
-    </div>
+    </AppShell>
   );
 }

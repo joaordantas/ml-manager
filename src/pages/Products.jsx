@@ -336,6 +336,7 @@ export default function Products({ onNavigate, onSaveProduct, products }) {
                       <div>{product.emoji}</div>
                       <p>
                         {product.name}
+                        {product.isExample && <span className="example-badge">Exemplo</span>}
                         <span>{product.code}</span>
                       </p>
                     </div>

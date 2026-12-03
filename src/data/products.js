@@ -161,7 +161,12 @@ export const defaultProducts = [
     taxes: 0,
     sales30d: 8,
   },
-];
+].map((product) => ({ ...product, isExample: true }));
+
+// Produtos salvos antes desta marcação não têm `isExample`.
+// Como os exemplos têm ids fixos ("kit-festa"…) e os criados pelo usuário
+// recebem um UUID, dá para reconhecê-los pelo id sem mudar o formato salvo.
+const exampleIds = new Set(defaultProducts.map((product) => product.id));
 
 const numberFields = [
   "price",
@@ -179,6 +184,7 @@ export function normalizeProduct(product) {
   return {
     ...product,
     id: product.id || crypto.randomUUID(),
+    isExample: product.isExample ?? exampleIds.has(product.id),
     code: product.code || `#MANUAL${Date.now()}`,
     emoji: product.emoji || "📦",
     statusMl: product.statusMl || "Manual",
